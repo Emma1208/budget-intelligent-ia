@@ -18,7 +18,8 @@
 .tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;overflow:visible}.tabs .tab{white-space:normal;min-width:0;padding:8px 3px;font-size:12px;line-height:1.25;overflow-wrap:break-word}
 #incomeCard{border:2px solid var(--blue)}#incomeCard h2{font-size:23px;font-weight:900}#incomeCard label,#incomeCard .btn{font-weight:800}
 #chat{padding-bottom:150px}#chatForm{position:fixed;left:0;right:0;bottom:0;z-index:20;max-width:1120px;margin:auto;grid-template-columns:minmax(0,1fr) auto;align-items:end;background:var(--card);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px))}#chatForm textarea{min-height:60px;height:60px;resize:none}#chatProposal{scroll-margin-bottom:170px}
-</style></head><body><div class="app">
+</style><script>window.__deferredInstall=null;window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__deferredInstall=e;var b=document.getElementById('installBtn');if(b)b.textContent='📲 Installer l\u2019app maintenant';});</script>
+</head><body><div class="app">
 <header class="top"><div><h1>Budget intelligent</h1><div class="sub">Répartition des revenus, suivi des dépenses et assistance IA</div></div><label style="max-width:190px">Mois actif<input type="month" id="month"></label></header>
 <nav class="tabs" aria-label="Navigation">
 <button class="tab" data-tab="chat" aria-selected="true"><span>🤖</span>Chat IA</button>
@@ -758,17 +759,30 @@ function buildCard(){
   document.getElementById('bddForget').onclick=function(){ localStorage.removeItem(SYNC_KEY); shaCache=null; document.getElementById('bddToken').value=''; setStatus('GitHub déconnecté sur cet appareil. La sauvegarde locale reste active.',true); };
   if(c.token) setStatus('GitHub configuré — sauvegarde automatique active vers '+ (c.path||'bdd.json') +'.');
 }
-/* Bouton d'installation PWA */
-var deferredPrompt=null;
-window.addEventListener('beforeinstallprompt',function(e){ e.preventDefault(); deferredPrompt=e; var b=document.getElementById('installBtn'); if(b) b.classList.remove('hide'); });
-window.addEventListener('appinstalled',function(){ var b=document.getElementById('installBtn'); if(b) b.classList.add('hide'); setStatus('Application installée sur l\u2019appareil ✓',true); });
+/* Bouton d'installation PWA — toujours visible */
+function showInstallHelp(){
+  var old=document.getElementById('installHelp'); if(old) old.remove();
+  var d=document.createElement('div'); d.id='installHelp';
+  d.style.cssText='position:fixed;inset:0;background:rgba(10,20,40,.65);z-index:999;display:flex;align-items:center;justify-content:center;padding:16px';
+  d.innerHTML='<div style="background:#fff;border-radius:16px;padding:20px;max-width:480px;width:100%;color:#172338;font-size:15px;line-height:1.55">'
+   +'<h3 style="margin:0 0 10px">📲 Installer Budget intelligent IA</h3>'
+   +'<p><strong>Sur Android (Chrome) :</strong><br>1. Touchez les <strong>3 points ⋮</strong> en haut à droite de Chrome.<br>2. Touchez <strong>« Installer l\u2019application »</strong> ou <strong>« Ajouter à l\u2019écran d\u2019accueil »</strong>.<br>3. Confirmez : l\u2019icône apparaîtra sur votre écran d\u2019accueil.</p>'
+   +'<p><strong>Sur iPhone (Safari) :</strong><br>1. Touchez le bouton <strong>Partager</strong> (carré avec flèche).<br>2. Touchez <strong>« Sur l\u2019écran d\u2019accueil »</strong>, puis <strong>Ajouter</strong>.</p>'
+   +'<p class="sub">Astuce : laissez la page ouverte quelques secondes, utilisez-la un peu (onglet Revenus &amp; dépenses), puis réessayez : Chrome propose alors directement l\u2019installation. L\u2019adresse définitive est <strong>emma1208.github.io/budget-intelligent-ia</strong> (après activation de GitHub Pages dans Settings → Pages → GitHub Actions).</p>'
+   +'<button type="button" class="btn" style="width:100%" onclick="document.getElementById(\'installHelp\').remove()">J\u2019ai compris</button></div>';
+  d.onclick=function(e){ if(e.target===d) d.remove(); };
+  document.body.appendChild(d);
+}
+window.addEventListener('beforeinstallprompt',function(e){ e.preventDefault(); window.__deferredInstall=e; var b=document.getElementById('installBtn'); if(b) b.textContent='📲 Installer l\u2019app maintenant'; });
+window.addEventListener('appinstalled',function(){ var b=document.getElementById('installBtn'); if(b){ b.textContent='✓ App installée'; b.disabled=true; } setStatus('Application installée sur l\u2019appareil ✓',true); });
+
 
 document.addEventListener('DOMContentLoaded',function(){
   buildCard();
   var top=document.querySelector('.top');
   if(top && !document.getElementById('installBtn')){
-    var b=document.createElement('button'); b.id='installBtn'; b.className='btn hide'; b.type='button'; b.textContent='📲 Installer l\u2019app';
-    b.onclick=async function(){ if(deferredPrompt){ deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt=null; } };
+    var b=document.createElement('button'); b.id='installBtn'; b.className='btn'; b.style.cssText='margin-top:8px'; b.type='button'; b.textContent='📲 Installer l\u2019app';
+    b.textContent='📲 Installer l\u2019app'; b.onclick=async function(){ if(window.__deferredInstall){ window.__deferredInstall.prompt(); await window.__deferredInstall.userChoice; window.__deferredInstall=null; } else { showInstallHelp(); } };
     top.appendChild(b);
   }
   if('serviceWorker' in navigator){ navigator.serviceWorker.register('./sw.js').catch(function(e){console.warn(e)}); }
