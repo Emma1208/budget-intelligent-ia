@@ -1,0 +1,779 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#245b91">
+<meta name="description" content="Budget intelligent IA — répartition des revenus, suivi des dépenses et assistance IA. PWA installable, sauvegarde automatique dans bdd.json à la racine du dépôt GitHub.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Budget IA">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="./icons/icon-512.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png">
+
+<title>Budget intelligent — Gestion mensuelle</title>
+<style>
+:root{--bg:#f4f6fa;--card:#fff;--ink:#172338;--muted:#64748b;--line:#dce3ec;--blue:#245b91;--blue2:#eaf2fb;--green:#147d55;--red:#b42318}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,Arial,sans-serif}.app{max-width:1120px;margin:auto;padding:18px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.top h1{font-size:clamp(22px,4vw,30px);margin:0}.sub{color:var(--muted);font-size:13px}.tabs{display:flex;gap:8px;overflow:auto;padding:14px 0}.tab{border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 13px;white-space:nowrap;color:var(--ink);font-weight:650}.tab[aria-selected=true]{background:var(--blue);color:white;border-color:var(--blue)}.tab span{font-size:19px;display:block}.view{display:none}.view.active{display:block}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}.card{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:16px;margin-bottom:14px;min-width:0}.card h2{font-size:18px;margin:0 0 12px}.kpi strong{display:block;font-size:24px;margin-top:5px}.muted{color:var(--muted)}label{display:grid;gap:5px;font-weight:650;font-size:13px;color:#3e5067}input,select,textarea{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;color:var(--ink);font:inherit;min-width:0}textarea{min-height:80px;resize:vertical}.formrow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}.btn{border:0;border-radius:9px;background:var(--blue);color:white;padding:11px 15px;font-weight:700;cursor:pointer}.btn.light{background:var(--blue2);color:var(--blue);border:1px solid #cbdcf0}.btn.danger{background:#fff0ee;color:var(--red);border:1px solid #ffd0ca}.btn:disabled{opacity:.5;cursor:not-allowed}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:520px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);font-size:13px}th{color:var(--muted);background:#f8fafc}.bar{height:8px;background:#e8edf4;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:#3979b9}.chat{height:350px;overflow:auto;background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:12px}.bubble{padding:10px 12px;border-radius:12px;margin:8px 0;max-width:90%;white-space:pre-wrap}.user{background:#e5effb;margin-left:auto}.bot{background:#fff;border:1px solid var(--line)}.pending{border:1px solid #e7b75c;background:#fff9e9;border-radius:12px;padding:12px;margin-top:10px}.small{font-size:12px}.pill{display:inline-block;border-radius:30px;background:#edf2f7;padding:4px 8px;font-size:12px}.good{color:var(--green)}.bad{color:var(--red)}.hide{display:none!important}@media(max-width:720px){.grid{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}.app{padding:12px}}@media(max-width:420px){.grid{grid-template-columns:1fr}.formrow{grid-template-columns:1fr}.tab{padding:8px 10px}}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;overflow:visible}.tabs .tab{white-space:normal;min-width:0;padding:8px 3px;font-size:12px;line-height:1.25;overflow-wrap:break-word}
+#incomeCard{border:2px solid var(--blue)}#incomeCard h2{font-size:23px;font-weight:900}#incomeCard label,#incomeCard .btn{font-weight:800}
+#chat{padding-bottom:150px}#chatForm{position:fixed;left:0;right:0;bottom:0;z-index:20;max-width:1120px;margin:auto;grid-template-columns:minmax(0,1fr) auto;align-items:end;background:var(--card);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px))}#chatForm textarea{min-height:60px;height:60px;resize:none}#chatProposal{scroll-margin-bottom:170px}
+</style></head><body><div class="app">
+<header class="top"><div><h1>Budget intelligent</h1><div class="sub">Répartition des revenus, suivi des dépenses et assistance IA</div></div><label style="max-width:190px">Mois actif<input type="month" id="month"></label></header>
+<nav class="tabs" aria-label="Navigation">
+<button class="tab" data-tab="chat" aria-selected="true"><span>🤖</span>Chat IA</button>
+<button class="tab" data-tab="home" aria-selected="false"><span>💰</span>Revenus & dépenses</button>
+<button class="tab" data-tab="budget" aria-selected="false"><span>📊</span>Budget mensuel</button>
+<button class="tab" data-tab="settings" aria-selected="false"><span>⚙️</span>Connexions IA</button>
+</nav>
+<section class="view" id="home">
+<article class="card" id="incomeCard"><h2>Enregistrer un revenu</h2><form id="incomeForm"><div class="formrow"><label>Montant reçu<input type="number" id="incomeAmount" min="0.01" step="0.01" required placeholder="Ex. 500"></label><label>Source du revenu<input id="incomeSource" placeholder="Salaire, commerce…" required></label></div><button class="btn">Répartir selon les pourcentages</button></form><p class="sub small muted">Chaque revenu est ventilé automatiquement selon les sept catégories. Les montants sont cumulés dans le mois sélectionné.</p></article>
+<div class="grid" id="summary"></div>
+<div>
+<article class="card"><h2>Ajouter une dépense</h2><form id="expenseForm"><label>Description de la dépense<input id="expenseText" required placeholder="Ex. J'ai acheté du jus"></label><div class="formrow"><label>Montant<input id="expenseAmount" type="number" min="0.01" step="0.01" required></label><label>Date<input id="expenseDate" type="date" required></label></div><div class="actions"><button class="btn" type="submit">Analyser avec l'IA</button><button class="btn light" type="button" id="manualExpense">Saisie manuelle</button></div></form><div id="proposal" class="pending hide"></div></article></div>
+<article class="card"><h2>Import, export et réinitialisation (JSON)</h2><p class="sub">Le fichier contient les revenus, les dépenses et les catégories, sans les clés API.</p><div class="actions"><button class="btn" type="button" id="exportBtn">Exporter en JSON</button><button class="btn light" type="button" id="importBtn">Importer un JSON</button><button class="btn danger" type="button" id="resetBtn">Réinitialiser les données</button></div><input type="file" id="importFile" accept=".json,application/json" class="hide"><p id="ioStatus" class="sub" role="status"></p></article>
+<article class="card"><h2>Répartition de référence</h2><div class="tablewrap"><table><thead><tr><th>Catégorie</th><th>Pourcentage</th><th>Budget alloué ce mois</th><th>Dépenses</th><th>Solde</th></tr></thead><tbody id="allocations"></tbody><tfoot><tr><th>Total</th><th>100 %</th><th id="totalAllocated"></th><th id="totalSpent"></th><th id="totalBalance"></th></tr></tfoot></table></div></article>
+<article class="card"><h2>Dernières opérations</h2><div class="tablewrap"><table><thead><tr><th>Date</th><th>Libellé</th><th>Catégorie</th><th>Montant</th><th></th></tr></thead><tbody id="transactions"></tbody></table></div></article>
+</section>
+<section class="view" id="budget"><article class="card"><h2>Budget du mois</h2><p class="sub" id="monthTitle"></p><div id="budgetDetails"></div></article><article class="card"><h2>Modifier les sous-catégories</h2><p class="sub">Les sous-catégories ajoutées par l'IA sont conservées dans la catégorie choisie.</p><div id="subcats"></div></article></section>
+<section class="view active" id="chat"><article class="card"><h2>Conversation avec l'assistant budgétaire</h2><p class="sub">Décrivez une dépense naturellement. L'assistant propose une catégorie et une sous-catégorie ; rien n'est enregistré avant votre validation.</p><div class="chat" id="chatLog"><div class="bubble bot">Bonjour. Décrivez une dépense, par exemple : « J'ai acheté du jus pour 3 000 CDF ». Je proposerai une classification à confirmer.</div></div><div class="actions"><button class="btn light" type="button" id="eduBtn">Conseils d’éducation financière</button></div><form id="chatForm" class="formrow"><label class="full">Votre message<textarea id="chatInput" placeholder="J'ai acheté du jus pour 3 000 CDF…"></textarea></label><button class="btn" type="submit">Envoyer</button></form><div id="chatProposal"></div></article></section>
+<section class="view" id="settings">
+<div id="iaModuleHost"></div>
+    <template id="iaModuleTemplate"><style>
+:host{--blue:#244b70;--line:#d7dee7;--bg:#f2f4f7}
+*{box-sizing:border-box}
+.ia-module-surface{margin:0;background:var(--bg);color:#1d2732;font-family:Arial,sans-serif}
+label{font-size:13px;font-weight:700;color:#35485b}
+input, textarea{width:100%;font:14px Arial,sans-serif;padding:10px;border:1px solid #cbd4de;border-radius:6px;background:#fff;color:#18232e}
+textarea{min-height:92px;resize:vertical;line-height:1.45}
+button.action{border:0;border-radius:7px;padding:10px 14px;background:var(--blue);color:white;font-weight:600;cursor:pointer}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:12px}
+.card h2{font-size:18px;margin:0 0 8px}
+.card p{font-size:13px;color:#485a6c;line-height:1.48}
+.card p{margin:8px 0}
+select{font:inherit;padding:9px;border:1px solid #cbd4de;border-radius:6px;background:white;color:#18232e}
+.checkline{display:flex;align-items:center;gap:8px}
+.checkline input{width:17px;height:17px;flex:none;accent-color:#244b70}
+summary{cursor:pointer;font-size:13px;color:#244b70}
+.card{padding:12px}
+#connection_form label{display:block;margin-top:.65rem}
+#connection_form input:not([type=checkbox]), #connection_form select{max-width:560px;width:100%}
+#connection_form .toolbar, #connection_form .row{display:flex;gap:9px;flex-wrap:wrap;margin:9px 0}
+#connection_form button{margin:3px 0}
+#connection_form .err{color:#9c2922}
+#connection_form .ok{color:#1e6747}
+[hidden]{display:none!important}
+.ia-module-surface{padding-bottom:6rem;line-height:1.45}
+button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, a:focus-visible, summary:focus-visible{outline:3px solid #00769d;outline-offset:3px}
+.card{background:#fff;padding:clamp(.75rem,3vw,1.3rem);margin:0 0 .85rem;border:1px solid var(--line);border-radius:.85rem;overflow-wrap:anywhere}
+.card h3{margin-top:.1rem}
+label, input, textarea, select, button{font-size:1rem}
+input, textarea, select{font-family:inherit}
+input[type=checkbox]{width:1.25em;height:1.25em;flex-shrink:0}
+button.action, button.tiny, summary{min-height:44px}
+button:disabled{cursor:not-allowed;opacity:.7}
+.hint{color:#374f65}
+.checkline{display:flex;align-items:center;gap:.55rem;margin:.35rem 0}
+.ia-module-surface{padding-bottom:0}
+#connection_form label{display:block;margin-top:.65rem}
+#connection_form input:not([type=checkbox]), #connection_form select{max-width:560px;width:100%}
+#connection_form .toolbar, #connection_form .row{display:flex;gap:9px;flex-wrap:wrap;margin:9px 0}
+#connection_form button{margin:3px 0}
+#connection_form .err{color:#9c2922}
+#connection_form .ok{color:#1e6747}
+button:focus-visible, summary:focus-visible, a:focus-visible{outline:3px solid #397087;outline-offset:3px}
+#connection_form label{display:block;margin-top:.65rem}
+#connection_form input:not([type=checkbox]), #connection_form select{max-width:560px;width:100%}
+#connection_form .toolbar, #connection_form .row{display:flex;gap:9px;flex-wrap:wrap;margin:9px 0}
+#connection_form button{margin:3px 0}
+#connection_form .err{color:#9c2922}
+#connection_form .ok{color:#1e6747}
+:host{display:block;color-scheme:light;--blue:#244b70;--line:#d7dee7;--bg:#f2f4f7;color:#1d2732;font-family:Arial,sans-serif;font-size:16px;letter-spacing:normal} .ia-module-surface{padding:clamp(10px,2vw,20px);border-radius:12px;padding-bottom:12px} #connectionsPanel{display:block} #connection_form .row>div{min-width:0} #connection_form a{overflow-wrap:anywhere}
+#portfolioPanel td:nth-child(2){white-space:normal;min-width:230px}#portfolioPanel .table-wrap{margin-top:.8rem}#portfolioForm>p{margin:.6rem 0}#dcaFilters{display:grid;gap:.55rem}.dca-group{border:1px solid var(--edge);border-radius:9px;padding:.65rem .85rem;background:#0c182a}.dca-group summary{cursor:pointer;font-weight:700}.dca-rule{padding:.65rem 0;border-top:1px solid var(--edge);margin-top:.55rem}.dca-toggle{display:flex;gap:.55rem;align-items:center;font-weight:650}.dca-toggle input{width:1rem;min-height:1rem;accent-color:var(--accent)}.dca-rule-params{grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin:.55rem 0 .1rem}#dcaMetrics{font:13px var(--mono);color:var(--text);background:#0b1628;border:1px solid var(--edge);border-radius:8px;padding:.55rem;resize:vertical}#dcaRulePanel legend{font-weight:700}
+</style><div class="ia-module-surface"><section class="panel" id="connectionsPanel"><h2>Connexions IA</h2><details class="card settings-menu" id="connection_display"><summary>Connexions IA</summary>
+<form id="connection_form" aria-label="Réglages de la connexion IA">
+<p class="hint">Les clés restent dans le coffre de ce navigateur. Elles ne sont pas incluses dans le fichier ni dans les sauvegardes. Le fournisseur sélectionné reçoit uniquement les données nécessaires à l’action confirmée.</p>
+<section class="ped-panel" aria-labelledby="vault_title"><div class="ped-panel-top"><h3 id="vault_title">Coffre des clés API</h3><span class="tag" id="vault_status" role="status"></span></div>
+<p class="hint">Pour un ancien coffre, ouvrez-le avec son mot de passe actuel avant de passer au code à 4 chiffres. Au rechargement, le coffre se verrouille : déverrouillez-le pour réutiliser vos clés sans les ressaisir. Le verrouillage ne supprime aucune clé. Le mot de passe n’est pas récupérable.</p>
+<div class="row" id="vault_pass_box"><div><label for="vault_pass">Mot de passe du coffre</label><input type="password" id="vault_pass" autocomplete="off" maxlength="256" aria-describedby="vault_pin_hint"></div><div id="vault_confirm_box"><label for="vault_confirm">Confirmer le mot de passe</label><input type="password" id="vault_confirm" autocomplete="new-password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4"></div></div>
+<p class="hint" id="vault_pin_hint">Le nouveau code du coffre contient exactement 4 chiffres. Un code court protège peu les clés si quelqu’un accède au stockage de cet appareil.</p>
+<div id="vault_migrate_box" hidden><div class="row"><div><label for="vault_new_pin">Nouveau code à 4 chiffres</label><input type="password" id="vault_new_pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="new-password"></div><div><label for="vault_new_confirm">Confirmer le nouveau code</label><input type="password" id="vault_new_confirm" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="new-password"></div></div><button class="ghost" id="vault_migrate" type="button">Remplacer l’ancien mot de passe</button></div>
+<div class="toolbar"><button class="ghost" id="vault_open" type="button">Créer le coffre et chiffrer les clés</button><button class="ghost" id="vault_lock" type="button" hidden>Verrouiller</button></div><p class="msg" id="vault_msg" role="status"></p></section>
+<label for="ia_view">Fournisseurs à afficher</label><select id="ia_view"><option value="all">Tous</option><option value="ready">Avec clé disponible</option><option value="direct">Connexions directes</option><option value="free">Avec modèles ou quota gratuits</option><option value="routed">Hébergeurs via OpenRouter</option></select>
+<label for="ia_provider">Fournisseur IA</label><select id="ia_provider"></select><p class="hint" id="ia_provider_info" role="status"></p>
+<div id="ia_account_box" hidden><label for="ia_account">Identifiant de compte Cloudflare</label><input id="ia_account" type="text" maxlength="32" autocomplete="off" spellcheck="false" placeholder="32 caractères hexadécimaux"><button class="ghost" id="ia_account_save" type="button">Appliquer le compte</button></div>
+<div id="ia_credentials" hidden><label for="ia_key">Clé API</label><input type="password" id="ia_key" autocomplete="off" spellcheck="false" autocapitalize="off" maxlength="2048" placeholder="Coller la clé du fournisseur"><label class="checkline"><input id="ia_key_visible" type="checkbox" autocomplete="off"> Afficher la clé saisie</label><div class="toolbar"><button class="ghost" id="ia_key_use" type="button">Utiliser cette clé</button><button class="ghost" id="ia_forget" type="button">Effacer la clé</button></div></div>
+<div class="toolbar"><button class="ghost" id="ia_free" type="button" aria-pressed="true">Modèles gratuits uniquement : oui</button><button class="ghost" id="ia_reload" type="button">Actualiser les fournisseurs</button></div>
+<div id="ia_plan_box" hidden><label><input style="width:auto" type="checkbox" id="ia_plan"> Je confirme que cette clé est rattachée à une offre gratuite, sans facturation après épuisement du quota.</label></div>
+<div id="ia_search_box" hidden><label for="ia_search">Filtrer le catalogue (nom ou identifiant du modèle)</label><input id="ia_search" type="search" maxlength="180" placeholder="Ex. : Gemma"><div class="toolbar"><button class="ghost" id="ia_search_go" type="button">Rechercher</button><button class="ghost" id="ia_more" type="button" hidden>Vérifier plus de modèles</button></div></div>
+<label for="ia_model">Modèle</label><select id="ia_model" disabled></select>
+<p class="hint" id="ia_model_info" role="status"></p>
+<p class="hint">Aucun changement automatique de fournisseur. Le forfait de votre fournisseur peut entraîner des frais. Pour les photos ou pages numérisées, sélectionnez un modèle qui accepte les images.</p>
+<button class="act" id="ia_save" type="submit" disabled>Enregistrer la sélection</button>
+<button class="ghost" id="ia_test" type="button" disabled>Tester la connexion</button><p class="msg" id="c_msg" role="status"></p></form></details></section></div></template>
+
+<article class="card"><h2>Répartition des revenus</h2><div id="percentEditor"></div><p id="percentStatus" class="sub"></p></article></section>
+</div>
+<script>
+'use strict';
+// Adaptateur local : isole les styles et les références DOM du module du classeur.
+const IA = (() => {
+const root = document.getElementById('iaModuleHost').attachShadow({mode:'open'});
+root.append(document.getElementById('iaModuleTemplate').content.cloneNode(true));
+const $ = id => root.getElementById(id);
+const unsavedSettings = new Map();
+const clone = v => JSON.parse(JSON.stringify(v));
+function settings(k,fallback){if(unsavedSettings.has(k))return clone(unsavedSettings.get(k));try{const raw=localStorage.getItem(k);return raw===null?clone(fallback):JSON.parse(raw)}catch(e){return clone(fallback)}}
+function store(k,v){try{localStorage.setItem(k,JSON.stringify(v));unsavedSettings.delete(k);return true}catch(e){unsavedSettings.set(k,clone(v));return false}}
+function opt(value,text=value){const n=document.createElement('option');n.textContent=text;n.value=value;return n;}
+const IA=(()=>{
+const el=$, val=id=>el(id).value.trim(), set=(id,v)=>{el(id).value=v??'';};
+const say=(id,text,tone='')=>{el(id).textContent=text;el(id).className='msg '+tone;};
+const errorText=e=>e?.message||'Opération impossible.';
+const read=settings,write=store,order=(a,b)=>a.localeCompare(b,'fr',{numeric:true});
+const configSaved=(saved,text)=>saved?text:'Sélection appliquée pour cette session uniquement.';
+const make=(tag,text)=>Object.assign(document.createElement(tag),{textContent:text});
+function select(id,rows,preferred=el(id).value){const node=el(id);node.replaceChildren(...rows.map(([v,t])=>opt(v,t)));if(rows.some(([v])=>v===preferred))node.value=preferred;}
+const IA_PREFS='classeur_ia_provider_v1';
+const OR='https://openrouter.ai/api/v1';
+const DIRECT=[
+ {id:'openrouter',name:'OpenRouter',base:OR,portal:'https://openrouter.ai/keys'},
+ {id:'groq',name:'Groq',base:'https://api.groq.com/openai/v1',portal:'https://console.groq.com/keys',free:['openai/gpt-oss-120b','openai/gpt-oss-20b','qwen/qwen3.8-27b']},
+ {id:'google',name:'Google Gemini',base:'https://generativelanguage.googleapis.com/v1beta/openai',portal:'https://aistudio.google.com/apikey',free:['gemini-4-hydrogen','gemini-3.8-flash','gemini-3.6-flash','gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-2.5-flash-lite']},
+ {id:'deepseek',name:'DeepSeek',base:'https://api.deepseek.com',portal:'https://platform.deepseek.com/api_keys'},
+ {id:'minimax',name:'MiniMax',base:'https://api.minimax.io/v1',portal:'https://platform.minimax.io/'},
+
+ {id:'ovhcloud',name:'OVHcloud AI Endpoints',base:'https://oai.endpoints.kepler.ai.cloud.ovh.net/v1',portal:'https://www.ovhcloud.com/en/public-cloud/ai-endpoints/',offer:'Gratuit en accès anonyme sur les modèles proposés ; débit limité.',anon:true,presets:['gpt-oss-120b','gpt-oss-20b','Meta-Llama-3_3-70B-Instruct'],free:['gpt-oss-120b','gpt-oss-20b','Meta-Llama-3_3-70B-Instruct'],staticModels:true},
+ {id:'cerebras',name:'Cerebras',base:'https://api.cerebras.ai/v1',portal:'https://cloud.cerebras.ai/',offer:'Accès d’évaluation selon le compte : vérifiez le quota ou le crédit promotionnel avant usage.',free:['gpt-oss-120b']},
+ {id:'cloudflare',name:'Cloudflare Workers AI',base:'https://api.cloudflare.com/client/v4/accounts/{account}/ai/v1',portal:'https://developers.cloudflare.com/workers-ai/platform/pricing/',offer:'Quota quotidien du plan gratuit. Un identifiant de compte et un jeton Workers AI sont nécessaires.',free:['@cf/meta/llama-3.1-8b-instruct','@cf/meta/llama-3.3-70b-instruct-fp8-fast','@cf/mistralai/mistral-small-3.1-24b-instruct'],staticModels:true},
+ {id:'cohere',name:'Cohere',base:'https://api.cohere.ai/compatibility/v1',portal:'https://docs.cohere.com/docs/rate-limits',offer:'Clé d’évaluation gratuite avec quota ; non destinée à la production.',free:['command-a-03-2025','command-r7b-12-2024'],staticModels:true},
+ {id:'nvidia',name:'NVIDIA NIM',base:'https://integrate.api.nvidia.com/v1',portal:'https://build.nvidia.com/explore/discover',offer:'Accès développeur limité pour le prototypage et les tests.',free:['nvidia/nemotron-3-ultra-550b-a55b']},
+ {id:'aionlabs',name:'Aion Labs',base:'https://api.aionlabs.ai/v1',portal:'https://aionlabs.ai/',offer:'Palier gratuit avec quota ; vérification de carte possible.',free:['aion-labs/aion-2.0','aion-labs/aion-3.0-mini']},
+ {id:'axforge',name:'AxForge',base:'https://api.axforge.ai/v1',portal:'https://axforge.ai/',offer:'Quota gratuit ; vérification de carte possible.',free:['qwen3.8-27b','qwen3.8-flash-next','glm-5.3-flash']},
+ {id:'zhipu',name:'Zhipu AI · BigModel',base:'https://open.bigmodel.cn/api/paas/v4',portal:'https://open.bigmodel.cn/',offer:'Modèle Flash gratuit sur la plateforme BigModel, sous réserve d’éligibilité.',free:['glm-4.7-flash'],staticModels:true},
+ {id:'gonka',name:'Gonka Broker',base:'https://proxy.gonkabroker.com/v1',portal:'https://gonkabroker.com/',offer:'Quota gratuit soumis à vérification du compte et au catalogue actif.',free:['MiniMaxAI/MiniMax-M2.7','deepseek-ai/DeepSeek-V4-Flash-0731','zai-org/GLM-5.3-Flash']},
+ {id:'inpherio',name:'Inpherio',base:'https://inpherio.co.uk/v1',portal:'https://inpherio.co.uk/',offer:'Modèles gratuits à quotas partagés après vérification du compte ; sorties courtes sur certains modèles.',free:['qwen3.5:2b','qwen3.5:0.8b','granite3.3:2b']},
+ {id:'modelscope',name:'ModelScope',base:'https://api-inference.modelscope.cn/v1',portal:'https://modelscope.cn/',offer:'Quota gratuit sur les modèles éligibles ; compte et vérification obligatoires.',free:['Qwen/Qwen3.5-35B-A3B','Qwen/Qwen3.5-27B']},
+ {id:'runcrate',name:'Runcrate',base:'https://api.runcrate.ai/v1',portal:'https://runcrate.ai/',offer:'Quota hebdomadaire gratuit sous conditions.',free:['deepseek-ai/DeepSeek-V4.1-Flash','zai-org/GLM-5.3-Flash','openai/gpt-oss-120b']},
+ {id:'siliconflow',name:'SiliconFlow · Chine',base:'https://api.siliconflow.cn/v1',portal:'https://siliconflow.cn/',offer:'Certains modèles seulement sont gratuits ; vérification d’identité possible. Le catalogue peut inclure des modèles spécialisés en traduction.',free:['tencent/Hunyuan-MT-7B']},
+ {id:'vercel',name:'Vercel AI Gateway',base:'https://ai-gateway.vercel.sh/v1',portal:'https://vercel.com/docs/ai-gateway/pricing',offer:'Crédit mensuel du plan gratuit sur une sélection de modèles ; il ne s’applique plus après passage au plan payant.',free:['recursive/flint-v1.1']},
+ {id:'kilo',name:'Kilo AI Gateway',base:'https://ai-gateway.kilo.ai/api/v1',portal:'https://kilo.ai/docs/gateway',offer:'Accès anonyme aux modèles gratuits proposés ; quota par adresse IP.',anon:true,staticModels:true,free:['nvidia/nemotron-3.5-lightning:free','nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free']},
+ {id:'sambanova',name:'SambaNova Cloud',base:'https://api.sambanova.ai/v1',portal:'https://cloud.sambanova.ai/plans/pricing',offer:'Crédit d’essai selon éligibilité ; ne vaut pas offre gratuite permanente.',presets:['Meta-Llama-3.3-70B-Instruct']},
+ {id:'scaleway',name:'Scaleway Generative APIs',base:'https://api.scaleway.ai/v1',portal:'https://www.scaleway.com/en/pricing/model-as-a-service/',offer:'Crédit de découverte limité ; l’usage peut être facturé ensuite.',presets:['gpt-oss-120b']},
+ {id:'fireworks',name:'Fireworks AI',base:'https://api.fireworks.ai/inference/v1',portal:'https://fireworks.ai/pricing',offer:'Crédit d’essai éventuel ; vérifiez votre solde et les tarifs.',presets:['accounts/fireworks/models/gpt-oss-120b']},
+ {id:'mistral',name:'Mistral AI',base:'https://api.mistral.ai/v1',portal:'https://docs.mistral.ai/deployment/laplateforme/tier',offer:'API avec offre compatible ou crédits ; pas incluse dans le plan Free général.',presets:['mistral-small-latest']},
+ {id:'huggingface',name:'Hugging Face Inference Providers',base:'https://router.huggingface.co/v1',portal:'https://huggingface.co/docs/inference-providers/en/pricing',offer:'Crédits ou abonnement compatible requis ; pas de quota API inclus dans le compte Free.'},
+];
+const OR_SNAPSHOT=[{"slug":"ai21","name":"AI21"},{"slug":"aion-labs","name":"AionLabs"},{"slug":"akashml","name":"AkashML"},{"slug":"alibaba","name":"Alibaba"},{"slug":"amazon-bedrock","name":"Amazon Bedrock"},{"slug":"amazon-nova","name":"Amazon Nova"},{"slug":"ambient","name":"Ambient"},{"slug":"antdigital","name":"Ant Digital"},{"slug":"anthropic","name":"Anthropic"},{"slug":"arcee-ai","name":"Arcee AI"},{"slug":"assemblyai","name":"AssemblyAI"},{"slug":"atlas-cloud","name":"AtlasCloud"},{"slug":"avian","name":"Avian"},{"slug":"azure","name":"Azure"},{"slug":"baidu","name":"Baidu"},{"slug":"baseten","name":"BaseTen"},{"slug":"black-forest-labs","name":"Black Forest Labs"},{"slug":"celeris","name":"Celeris"},{"slug":"cerebras","name":"Cerebras"},{"slug":"chutes","name":"Chutes"},{"slug":"cirrascale","name":"Cirrascale"},{"slug":"clarifai","name":"Clarifai"},{"slug":"claude-on-aws","name":"Claude Platform on AWS"},{"slug":"cloudflare","name":"Cloudflare"},{"slug":"cohere","name":"Cohere"},{"slug":"coreweave","name":"CoreWeave"},{"slug":"cosine","name":"Cosine"},{"slug":"crucible","name":"Crucible"},{"slug":"crusoe","name":"Crusoe"},{"slug":"darkbloom","name":"Darkbloom"},{"slug":"databricks","name":"Databricks"},{"slug":"decart","name":"Decart"},{"slug":"deepgram","name":"Deepgram"},{"slug":"deepinfra","name":"DeepInfra"},{"slug":"deepseek","name":"DeepSeek"},{"slug":"dekallm","name":"DekaLLM"},{"slug":"digitalocean","name":"DigitalOcean"},{"slug":"doubleword","name":"Doubleword"},{"slug":"elevenlabs","name":"ElevenLabs"},{"slug":"fake-provider","name":"FakeProvider"},{"slug":"featherless","name":"Featherless"},{"slug":"fireworks","name":"Fireworks"},{"slug":"fish-audio","name":"Fish Audio"},{"slug":"friendli","name":"Friendli"},{"slug":"gmicloud","name":"GMICloud"},{"slug":"google-vertex","name":"Google"},{"slug":"google-ai-studio","name":"Google AI Studio"},{"slug":"groq","name":"Groq"},{"slug":"heygen","name":"HeyGen"},{"slug":"inception","name":"Inception"},{"slug":"inceptron","name":"Inceptron"},{"slug":"inferact-vllm","name":"Inferact vLLM"},{"slug":"inference-net","name":"InferenceNet"},{"slug":"infermatic","name":"Infermatic"},{"slug":"inflection","name":"Inflection"},{"slug":"io-net","name":"Io Net"},{"slug":"ionstream","name":"Ionstream"},{"slug":"krea","name":"Krea"},{"slug":"kt","name":"KT"},{"slug":"langchain","name":"LangChain"},{"slug":"liquid","name":"Liquid"},{"slug":"makora","name":"Makora"},{"slug":"mancer","name":"Mancer 2"},{"slug":"mara","name":"Mara"},{"slug":"meta","name":"Meta"},{"slug":"minimax","name":"Minimax"},{"slug":"mistral","name":"Mistral"},{"slug":"modal","name":"Modal"},{"slug":"modelrun","name":"ModelRun"},{"slug":"modular","name":"Modular"},{"slug":"moonshotai","name":"Moonshot AI"},{"slug":"morph","name":"Morph"},{"slug":"near-ai","name":"Near AI"},{"slug":"nebius","name":"Nebius"},{"slug":"nex-agi","name":"Nex AGI"},{"slug":"nextbit","name":"NextBit"},{"slug":"novita","name":"Novita"},{"slug":"nvidia","name":"Nvidia"},{"slug":"ollama","name":"Ollama"},{"slug":"openai","name":"OpenAI"},{"slug":"open-inference","name":"OpenInference"},{"slug":"parallel","name":"Parallel"},{"slug":"parasail","name":"Parasail"},{"slug":"pareto-inference","name":"Pareto Inference"},{"slug":"pareto-alpha","name":"ParetoAlpha"},{"slug":"particle-ai","name":"Particle AI"},{"slug":"pearl-research","name":"Pearl Research"},{"slug":"perceptron","name":"Perceptron"},{"slug":"perplexity","name":"Perplexity"},{"slug":"phala","name":"Phala"},{"slug":"poolside","name":"Poolside"},{"slug":"primalabs","name":"PrimaLabs"},{"slug":"primeintellect","name":"PrimeIntellect"},{"slug":"quiver","name":"Quiver"},{"slug":"recraft","name":"Recraft"},{"slug":"recursive","name":"Recursive"},{"slug":"reka","name":"Reka"},{"slug":"relace","name":"Relace"},{"slug":"respan","name":"Respan"},{"slug":"river","name":"River"},{"slug":"runway","name":"Runway"},{"slug":"sail-research","name":"Sail Research"},{"slug":"sakana","name":"Sakana AI"},{"slug":"sambanova","name":"SambaNova"},{"slug":"scaledown","name":"ScaleDown"},{"slug":"seed","name":"Seed"},{"slug":"siliconflow","name":"SiliconFlow"},{"slug":"sourceful","name":"Sourceful"},{"slug":"speechify","name":"Speechify"},{"slug":"stealth","name":"Stealth"},{"slug":"stepfun","name":"StepFun"},{"slug":"streamlake","name":"StreamLake"},{"slug":"switchpoint","name":"Switchpoint"},{"slug":"tencent","name":"Tencent"},{"slug":"tenstorrent","name":"Tenstorrent"},{"slug":"thinkingmachines","name":"Thinking Machines"},{"slug":"together","name":"Together"},{"slug":"typesafe","name":"TypeSafe"},{"slug":"unbiased","name":"Unbiased"},{"slug":"upstage","name":"Upstage"},{"slug":"venice","name":"Venice"},{"slug":"voyageai","name":"VoyageAI by MongoDB"},{"slug":"wafer","name":"Wafer"},{"slug":"xai","name":"xAI"},{"slug":"xiaomi","name":"Xiaomi"},{"slug":"z-ai","name":"Z.AI"}];
+const routedProviders=rows=>rows.filter(p=>typeof p?.slug==='string'&&/^[a-z0-9][a-z0-9-]*$/.test(p.slug)&&typeof p.name==='string').map(p=>({...DIRECT[0],id:'or:'+p.slug,name:p.name,routed:p.slug}));
+const iaSaved=read(IA_PREFS,{})||{};
+let iaConfig={provider:iaSaved.provider==='freellmapi'?'':iaSaved.provider||'',model:iaSaved.provider==='freellmapi'?'':iaSaved.model||'',freeOnly:iaSaved.freeOnly!==false};
+const IA_CF_ACCOUNT='classeur_ia_cloudflare_account_v1';
+const validCF=value=>typeof value==='string'&&/^[0-9a-f]{32}$/i.test(value);
+const savedCF=read(IA_CF_ACCOUNT,'');let cfAccount=validCF(savedCF)?savedCF.toLowerCase():'';
+let iaProviders=[...DIRECT,...routedProviders(OR_SNAPSHOT)], iaModels=[], iaFree=iaConfig.freeOnly, iaListRun=0, iaModelRun=0, iaTesting=false, iaScan=null;
+const iaKeys=new Map(), iaFreePlans=new Set(), endpointCache=new Map();
+let orCatalog=null;
+const currentProvider=()=>iaProviders.find(p=>p.id===val('ia_provider'));
+const usesOR=p=>p?.id==='openrouter'||!!p?.routed;
+const owner=p=>usesOR(p)?'openrouter':p?.id;
+const keyFor=p=>iaKeys.get(credentialOwner(p));
+const accessFor=p=>!!p&&!p.retired&&(p.anon||!!keyFor(p));
+const planNeeded=p=>!!p?.free&&!p.anon;
+const freeAllowed=(p,id)=>!!p.free?.includes(id.replace(/^models\//,''));
+const selectedModel=()=>iaModels.find(m=>m.id===val('ia_model')&&(!iaFree||m.free));
+function iaControls(){
+ const p=currentProvider();
+ paintVault();
+ const can=!vaultBusy&&!!(accessFor(p)&&selectedModel()&&(!iaFree||!planNeeded(p)||iaFreePlans.has(p.id)));
+ el('ia_save').disabled=!can;el('ia_test').disabled=!can||iaTesting;
+ el('ia_key_use').textContent=vaultKey?'Enregistrer la clé dans le coffre':'Utiliser cette clé pour la session';
+ el('ia_key_use').disabled=vaultBusy||lockedVault()||!val('ia_key');el('ia_forget').disabled=vaultBusy||lockedVault()||!keyFor(p);
+ el('ia_plan_box').hidden=!(iaFree&&planNeeded(p)&&keyFor(p));
+}
+class IAError extends Error{
+ constructor(message,{status=0,fallback=false}={}){super(message);this.name='IAError';this.status=status;this.fallback=fallback;}
+}
+function vendorFailure(status,json){
+ const raw=json?.error, payload=raw&&typeof raw==='object'?raw:{};
+ const codes=[payload.code,payload.type,payload.status,json?.base_resp?.status_code].filter(x=>typeof x==='string'||typeof x==='number');
+ const statuses=[status,...codes.map(Number)];
+ const label=[...codes,payload.message,typeof raw==='string'?raw:'',json?.base_resp?.status_msg].filter(x=>typeof x==='string').map(x=>x.slice(0,600)).join(' ');
+ const denied=[401,403,404,413,422,451].includes(status)||statuses.some(x=>[401,403,404,413,422,451,1004].includes(x));
+ if(!denied){
+  if(statuses.some(x=>[402,1008,1026].includes(x)))return new IAError('Crédits ou budget du fournisseur épuisés, ou facturation requise.',{status,fallback:true});
+  if(statuses.some(x=>[429,1002,1039].includes(x))||/insufficient[_ -]?quota|resource[_ -]?exhausted|rate[_ -]?limit|quota[_ -]?(exceeded|exhausted)|too many requests/i.test(label))return new IAError('Quota ou limite de débit du fournisseur atteint.',{status,fallback:true});
+  if(statuses.some(x=>[503,529].includes(x))||/overloaded_error|capacity[_ -]?exceeded/i.test(label))return new IAError('Le fournisseur est temporairement saturé.',{status,fallback:true});
+ }
+ const errors={400:'Requête ou modèle refusé. Vérifiez les paramètres et la taille de la source.',401:'Clé API invalide ou expirée. Ressaisissez une clé valide.',403:'Accès refusé. Vérifiez les droits, le compte et la région.',404:'Modèle ou adresse API introuvable. Actualisez le catalogue.',408:'La requête a expiré chez le fournisseur.',413:'Source trop volumineuse pour ce fournisseur.',422:'Requête non valide pour ce modèle.',451:'Service indisponible pour votre région.',500:'Erreur interne du fournisseur. Réessayez plus tard.',502:'Passerelle du fournisseur indisponible. Réessayez plus tard.',504:'La passerelle du fournisseur n’a pas répondu à temps.'};
+ const code=[status,...statuses].find(x=>errors[x]);
+ return new IAError((errors[code]||'Le fournisseur n’a pas accepté la requête. Vérifiez le modèle et les paramètres.')+(status>=400?' (HTTP '+status+')':''),{status:code||status,fallback:[401,403,404,408,500,502,504].includes(code||status)});
+}
+async function vendorJSON(base,path,{key,body,timeout=25000}={}){
+ const headers={Accept:'application/json'};if(key)headers.Authorization='Bearer '+key;if(body)headers['Content-Type']='application/json';
+ const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),timeout);if(key)authRequests.add(controller);
+ try{
+  let r;
+  try{r=await fetch(base+path,{method:body?'POST':'GET',headers,body:body?JSON.stringify(body):undefined,credentials:'omit',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer',signal:controller.signal});}
+  catch{throw new IAError(controller.signal.aborted?'Délai de réponse dépassé. Vérifiez le service avant de relancer.':'Connexion au fournisseur impossible. Vérifiez le réseau et si le service accepte les appels depuis votre navigateur (CORS).',{fallback:!lockedVault()});}
+  let j;
+  try{j=await r.json();}catch{
+   if(!r.ok)throw vendorFailure(r.status);
+   throw new IAError(controller.signal.aborted?'Délai dépassé pendant la lecture de la réponse.':'Réponse du fournisseur illisible : JSON attendu.');
+  }
+  if(!r.ok||j?.error||(j?.base_resp?.status_code&&Number(j.base_resp.status_code)!==0))throw vendorFailure(r.status,j);
+  if(!j||typeof j!=='object'||Array.isArray(j))throw new IAError('Format de réponse du fournisseur inattendu.');
+  return j;
+ }finally{clearTimeout(timer);authRequests.delete(controller);}
+}
+const zero=v=>(typeof v==='number'||(typeof v==='string'&&v.trim()!==''))&&Number(v)===0;
+const zeroPrice=price=>!!price&&zero(price.prompt)&&zero(price.completion)&&['request','image','web_search','internal_reasoning','input_cache_read','input_cache_write','audio','audio_cache','discounted_request'].every(k=>price[k]==null||zero(price[k]));
+async function routerModels(){
+ if(!orCatalog)orCatalog=vendorJSON(OR,'/models').then(j=>{
+  if(!Array.isArray(j.data))throw new Error('Catalogue OpenRouter indisponible.');
+  return j.data.filter(m=>typeof m?.id==='string'&&m.architecture?.input_modalities?.includes('text')&&m.architecture?.output_modalities?.includes('text')&&!/toolcall|lyria|\/embedding/i.test(m.id)).map(m=>({id:m.id,name:typeof m.name==='string'?m.name:m.id,free:zeroPrice(m.pricing)}));
+ }).catch(e=>{orCatalog=null;throw e;});
+ return orCatalog;
+}
+function modelEndpoints(id){
+ if(!endpointCache.has(id)){
+  if(!/^[\w.~-]+\/[\w.~-]+(?::[\w.~-]+)?$/.test(id))return Promise.resolve([]);
+  const path='/models/'+id.split('/').map(x=>encodeURIComponent(x).replace(/%3A/g,':')).join('/')+'/endpoints';
+  const promise=vendorJSON(OR,path,{timeout:10000}).then(j=>Array.isArray(j.data?.endpoints)?j.data.endpoints:[]).catch(e=>{endpointCache.delete(id);if(e.status===404)return [];throw e;});
+  endpointCache.set(id,promise);
+ }
+ return endpointCache.get(id);
+}
+function hostEndpoints(p,entries){return entries.filter(e=>typeof e?.tag==='string'&&(e.tag===p.routed||e.tag.startsWith(p.routed+'/')));}
+function renderIAModels(preferred=val('ia_model')){
+ const visible=iaModels.filter(m=>!iaFree||m.free).sort((a,b)=>order(a.name,b.name));
+ select('ia_model',[['','— Choisir un modèle —'],...visible.map(m=>[m.id,m.name+(m.free?(m.tier?' · offre gratuite':' · gratuit'):'')])],preferred);
+ el('ia_model').disabled=!visible.length;
+ iaControls();return visible.length;
+}
+async function scanIARouted(preferred){
+ const s=iaScan;if(!s||s.busy)return;s.busy=true;el('ia_more').hidden=true;
+ const modelInfo=el('ia_model_info'), limit=Math.min(s.rows.length,s.index+(iaFree?Infinity:24));
+ modelInfo.textContent='Vérification de l’hébergeur pour les modèles trouvés…';
+ while(s.index<limit&&s===iaScan){
+  const batch=s.rows.slice(s.index,Math.min(limit,s.index+6));s.index+=batch.length;
+  const found=await Promise.all(batch.map(async m=>{try{const endpoints=hostEndpoints(s.p,await modelEndpoints(m.id));return endpoints.length?{...m,free:endpoints.some(e=>zeroPrice(e.pricing))}:null;}
+  catch{++s.errors;return null;}}));
+  if(s!==iaScan)return;
+  iaModels.push(...found.filter(Boolean));
+ }
+ if(s!==iaScan)return;s.busy=false;
+ const count=renderIAModels(preferred||val('ia_model'));
+ el('ia_more').hidden=s.index>=s.rows.length;
+ modelInfo.textContent=(count?count+' modèle(s) compatible(s).':'Aucun modèle '+(iaFree?'gratuit ':'')+'confirmé dans les résultats vérifiés.')+(s.index<s.rows.length?' '+s.index+' / '+s.rows.length+' vérifiés. Recherchez un nom précis ou vérifiez plus de modèles.':'')+(s.errors?' '+s.errors+' vérification(s) non aboutie(s).':'');
+}
+async function directTextModels(p,key){
+ if(!key&&!p.anon)return [];
+ const presets=p.presets||p.free||[];
+ const map=ids=>[...new Set(ids)].map(id=>({id,name:id,free:freeAllowed(p,id),tier:!p.anon}));
+ if(p.staticModels)return map(presets);
+ try{
+  const j=await vendorJSON(providerBase(p),'/models',{key,timeout:6500});
+  if(!Array.isArray(j.data))throw new Error('Catalogue de modèles non disponible pour ce compte.');
+  const ids=j.data.filter(m=>typeof m?.id==='string'&&m.id&&m.active!==false&&!/whisper|orpheus|guard|embed|rerank|speech|audio|tts|transcri|imagen|veo|robot|moderation|image|music|video/i.test(m.id)&&(p.id!=='minimax'||/^minimax-m|^abab|^text-/i.test(m.id))).map(m=>m.id);
+  return map(ids.length?ids:presets);
+ }catch(e){if(!p.offer||!presets.length||[401,403].includes(e.status))throw e;return map(presets);}
+}
+async function loadIAModels(preferred=''){
+ const run=++iaModelRun, p=currentProvider(), info=el('ia_model_info'), query=val('ia_search').toLowerCase();
+ iaModels=[];iaScan=null;el('ia_more').hidden=true;renderIAModels('');
+ el('ia_search_box').hidden=!usesOR(p);
+ if(!p||p.retired){info.textContent='Choisissez une connexion IA disponible.';return;}
+ if(p.id==='cloudflare'&&!cfAccount){info.textContent='Appliquez d’abord votre identifiant de compte Cloudflare.';return;}
+ if(!usesOR(p)&&!accessFor(p)){info.textContent=lockedVault()?'Déverrouillez le coffre pour charger les modèles.':'Ajoutez la clé API pour charger les modèles de ce compte.';return;}
+ if(iaFree&&!usesOR(p)&&!p.free){info.textContent='Aucun palier gratuit confirmé pour cette API. Désactivez le filtre pour afficher ses modèles, qui peuvent être payants.';return;}
+ info.textContent='Chargement des modèles…';
+ try{
+  let rows;
+  if(usesOR(p)){
+   rows=(await routerModels()).filter(m=>!query||(m.id+' '+m.name).toLowerCase().includes(query));
+   if(run!==iaModelRun)return;
+   if(p.routed){iaScan={p,rows:rows.filter(m=>m.id!=='openrouter/free'&&(!iaFree||m.free)).sort((a,b)=>Number(b.id===preferred)-Number(a.id===preferred)),index:0,errors:0,busy:false};await scanIARouted(preferred);return;}
+  }else{
+   rows=await directTextModels(p,keyFor(p));
+  }
+  if(run!==iaModelRun)return;
+  iaModels=[...new Map(rows.map(m=>[m.id,m])).values()];const count=renderIAModels(preferred);
+  info.textContent=count?count+' modèle(s). '+(p.offer?'Vérifiez le modèle et le quota avec « Tester la connexion ».':p.free?'Palier gratuit selon le compte, la région et le quota.':'Les offres gratuites restent soumises aux quotas.'):iaFree?'Aucun modèle gratuit confirmé pour cette sélection.':'Aucun modèle de texte trouvé.';
+ }catch(e){if(run===iaModelRun)info.textContent=errorText(e);}
+}
+function paintProvider(preferred){
+ const p=currentProvider(), box=el('ia_provider_info');box.replaceChildren();el('ia_account_box').hidden=p?.id!=='cloudflare';if(p?.id==='cloudflare')set('ia_account',cfAccount);
+ el('ia_credentials').hidden=!p||p.retired||p.anon||(p.id==='cloudflare'&&!cfAccount);el('ia_key').value='';el('ia_key_visible').checked=false;el('ia_key').type='password';el('ia_plan').checked=iaFreePlans.has(p?.id);
+ if(p){
+  box.append(p.routed?'Connexion avec une clé OpenRouter. Aucun autre hébergeur ne sera sélectionné automatiquement. ':'Connexion directe. ');
+  if(!p.retired)box.append(p.anon?'Sans clé. ':keyFor(p)?'Clé disponible. ':lockedVault()?'Coffre verrouillé. ':'Clé requise. ');
+  if(p.offer)box.append(p.offer+' ');
+  const link=make('a',p.retired?'Avis officiel':'Portail du fournisseur');link.href=p.portal;link.target='_blank';link.rel='noopener noreferrer';box.append(link);
+ }
+ loadIAModels(preferred);
+}
+function renderIAProviders(preferred){
+ const view=val('ia_view'), pick=p=>view==='all'||(view==='ready'&&keyFor(p))||(view==='routed'&&p.routed)||(view==='direct'&&!p.routed&&!p.retired)||(view==='free'&&(p.id==='openrouter'||!!p.free));
+ select('ia_provider',[['','— Choisir un fournisseur —'],...iaProviders.filter(pick).map(p=>[p.id,p.name+(p.routed?' · via OpenRouter':'')])],preferred);
+ paintProvider(val('ia_provider')===iaConfig.provider?iaConfig.model:'');
+}
+async function loadIAProviders(){
+ const run=++iaListRun;const label=()=>iaProviders.length+' connexions au catalogue (directes et via OpenRouter).';
+ if(run===1)renderIAProviders(iaConfig.provider);
+ else{orCatalog=null;endpointCache.clear();}
+ say('c_msg',label()+' Vérification du catalogue…');
+ try{
+  const j=await vendorJSON(OR,'/providers');if(!Array.isArray(j.data))throw new Error('Catalogue indisponible.');if(run!==iaListRun)return;
+  const before=val('ia_provider'), list=routedProviders(j.data).sort((a,b)=>order(a.name,b.name));
+  if(!list.length)throw new Error('Catalogue vide.');
+  iaProviders=[...DIRECT,...list];
+  if(run!==1||!before)renderIAProviders(before||iaConfig.provider);
+  say('c_msg',label());
+ }catch(e){if(run===iaListRun){if(run!==1)renderIAProviders(val('ia_provider')||iaConfig.provider);say('c_msg',label()+' Liste intégrée utilisée : actualisation indisponible.');}}
+}
+function paintIAFree(){const b=el('ia_free');b.setAttribute('aria-pressed',String(iaFree));b.textContent='Modèles gratuits uniquement : '+(iaFree?'oui':'non');}
+set('ia_view',['all','ready','direct','routed','free'].includes(iaSaved.view)?iaSaved.view:'all');paintIAFree();
+el('ia_view').onchange=()=>renderIAProviders(val('ia_provider')||iaConfig.provider);
+el('ia_provider').onchange=()=>{set('ia_search','');paintProvider(val('ia_provider')===iaConfig.provider?iaConfig.model:'');say('c_msg','');};
+el('ia_model').onchange=iaControls;
+el('ia_key').oninput=iaControls;
+el('ia_key_visible').onchange=e=>{el('ia_key').type=e.target.checked?'text':'password';};
+el('connection_display').ontoggle=e=>{if(!e.target.open){el('ia_key_visible').checked=false;el('ia_key').type='password';}};
+el('ia_key').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();el('ia_key_use').click();}};
+el('ia_key_use').onclick=()=>changeIAKey(false);
+el('ia_forget').onclick=()=>changeIAKey(true);
+el('ia_plan').onchange=e=>{const p=currentProvider();if(!p)return;if(e.target.checked)iaFreePlans.add(p.id);else iaFreePlans.delete(p.id);iaControls();};
+el('ia_reload').onclick=loadIAProviders;
+el('ia_free').onclick=()=>{iaFree=!iaFree;paintIAFree();loadIAModels(val('ia_model'));};
+el('ia_search_go').onclick=()=>loadIAModels(val('ia_model'));
+el('ia_search').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();el('ia_search_go').click();}};
+el('ia_search').onsearch=()=>{if(!val('ia_search'))loadIAModels(val('ia_model'));};
+el('ia_more').onclick=()=>scanIARouted();
+function iaSelection(){
+ const p=currentProvider(),m=selectedModel();
+ if(!m||!accessFor(p))throw new Error('Choisissez un modèle et ajoutez une clé si le fournisseur en exige une.');
+ if(iaFree&&planNeeded(p)&&!iaFreePlans.has(p.id))throw new Error('Confirmez que votre clé appartient à un compte gratuit non facturé.');
+ return {provider:p.id,model:m.id,freeOnly:iaFree};
+}
+const providerById=id=>iaProviders.find(p=>p.id===id&&!p.retired);
+function saveIA(selection=iaConfig){
+ return write(IA_PREFS,{...selection,view:val('ia_view')});
+}
+el('connection_form').onsubmit=e=>{
+ e.preventDefault();try{
+  const selection=iaSelection();
+  iaConfig=selection;const persisted=saveIA(selection);
+  say('c_msg',configSaved(persisted,'Fournisseur principal enregistré. Le stockage des clés est géré séparément dans le coffre.'),persisted?'ok':'');
+ }catch(err){say('c_msg',errorText(err),'err');}
+};
+el('ia_test').onclick=async()=>{
+ iaTesting=true;iaControls();say('c_msg','Test avec un message neutre (aucune source pédagogique envoyée)…');
+ try{const config=iaSelection();await callAI(config,'Réponds uniquement par OK.',true);say('c_msg','Connexion réussie : le modèle '+config.model+' a répondu.','ok');}
+ catch(e){say('c_msg',errorText(e),'err');}finally{iaTesting=false;iaControls();}
+};
+async function callAI(config,prompt,test=false){
+ const p=iaProviders.find(p=>p.id===config.provider), key=keyFor(p);
+ if(!p||p.retired)throw new IAError('Ce fournisseur n’est plus disponible. Choisissez un modèle dans Connexions IA.');
+ if(!accessFor(p))throw new IAError(lockedVault()?'Déverrouillez le coffre dans Connexions IA.':'Clé manquante pour '+p.name+'. Ajoutez-la dans Connexions IA.',{fallback:!lockedVault(),status:401});
+ const body={model:config.model,messages:[{role:'user',content:prompt}],stream:false};
+ if(test)body.max_tokens=256;
+ if(usesOR(p)){
+  body.provider={allow_fallbacks:false};
+  if(p.routed){
+   const available=hostEndpoints(p,await modelEndpoints(config.model));
+   if(!available.length||(config.freeOnly&&!available.some(e=>zeroPrice(e.pricing))))throw new IAError('Ce modèle n’est plus confirmé chez cet hébergeur aux conditions choisies.',{fallback:true,status:404});
+   body.provider.only=[p.routed];
+  }else if(config.freeOnly&&!(await routerModels()).some(m=>m.id===config.model&&m.free))throw new IAError('Le tarif nul de ce modèle n’est pas confirmé.',{fallback:true,status:404});
+  if(config.freeOnly)body.provider.max_price={prompt:0,completion:0,request:0,image:0};
+ }else if(config.freeOnly&&(!freeAllowed(p,config.model)||(planNeeded(p)&&!iaFreePlans.has(p.id)))){
+  throw new IAError('Le mode gratuit n’est pas confirmé pour ce fournisseur ou ce modèle.',{fallback:true,status:403});
+ }
+ if(p.id==='deepseek'&&test){delete body.max_tokens;body.thinking={type:'disabled'};}
+ const j=await vendorJSON(providerBase(p),'/chat/completions',{key:p.anon?undefined:key,body,timeout:test?45000:145000});
+ const c=j?.choices?.[0]?.message?.content;
+ const text=typeof c==='string'?c:Array.isArray(c)?c.map(part=>typeof part?.text==='string'?part.text:'').join(''):'';
+ const output=text.replace(/^\s*<think>[\s\S]*?<\/think>\s*/i,'').trim();
+ const finish=j?.choices?.[0]?.finish_reason;
+ if(finish==='content_filter'||j?.choices?.[0]?.message?.refusal)throw new IAError('Le fournisseur a refusé le contenu. Vérifiez la demande et la source avant de relancer.');
+ if(finish==='length'&&!test)throw new IAError('Réponse tronquée par la limite du modèle. Réduisez la taille de la source ou choisissez un modèle adapté.');
+ if(!output)throw new IAError('Le modèle n’a renvoyé aucun texte exploitable. Essayez un modèle conversationnel.',{fallback:true});
+ return output;
+}
+const VAULT='pedahp_ia_vault_v1';
+let vaultRaw=null,vaultReadError=false,vaultKey=null,vaultSalt=null,vaultBusy=false;
+try{vaultRaw=localStorage.getItem(VAULT);}catch{vaultReadError=true;}
+const lockedVault=()=>!!vaultRaw&&!vaultKey;
+const authRequests=new Set();
+const encode64=a=>{const bytes=new Uint8Array(a), parts=[];for(let i=0;i<bytes.length;i+=8192)parts.push(String.fromCharCode(...bytes.subarray(i,i+8192)));return btoa(parts.join(''));};
+const decode64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function deriveVault(pass,salt){
+ const seed=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']);
+ return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},seed,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+async function persistVault(key,salt,keys,pin=vaultHasPin()){
+ const iv=crypto.getRandomValues(new Uint8Array(12));
+ const cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify([...keys])));
+ const raw=JSON.stringify({v:1,...(pin?{pin:true}:{}),salt:encode64(salt),iv:encode64(iv),data:encode64(cipher)});
+ if(localStorage.getItem(VAULT)!==vaultRaw)throw new Error('Le coffre a changé dans un autre onglet. Actualisez cette page puis déverrouillez-le.');
+ localStorage.setItem(VAULT,raw);vaultRaw=raw;
+}
+const isVaultPin=value=>/^[0-9]{4}$/.test(value);
+function vaultHasPin(){try{return JSON.parse(vaultRaw)?.pin===true;}catch{return false;}}
+function paintVault(){
+ const legacy=!!vaultRaw&&!vaultHasPin();
+ const passField=el('vault_pass');passField.maxLength=legacy?256:4;passField.inputMode=legacy?'text':'numeric';
+ if(legacy)passField.removeAttribute('pattern');else passField.pattern='[0-9]{4}';
+ el('vault_migrate_box').hidden=!vaultKey||!legacy;
+ el('vault_migrate').disabled=vaultBusy;
+ const locked=lockedVault(), ok=!!globalThis.crypto?.subtle&&!vaultReadError;
+ el('vault_status').textContent=!ok?'Coffre indisponible dans ce contexte. Utilisez HTTPS ou un navigateur compatible.':vaultKey?'Déverrouillé · '+iaKeys.size+' clé(s) enregistrée(s).':locked?'Verrouillé · clés chiffrées conservées sur cet appareil.':'Non activé · les clés restent temporaires jusqu’à la création du coffre.';
+ el('vault_pass_box').hidden=!!vaultKey||!ok;el('vault_confirm_box').hidden=!!vaultRaw;
+ el('vault_open').hidden=!!vaultKey||!ok;el('vault_open').disabled=vaultBusy;
+ el('vault_open').textContent=locked?'Déverrouiller':'Créer le coffre et chiffrer les clés';
+ el('vault_lock').hidden=!vaultKey;el('vault_lock').disabled=vaultBusy;
+ el('ia_key').disabled=locked||vaultBusy;el('ia_key_visible').disabled=locked||vaultBusy;
+}
+function vaultRefresh(){
+ const prefer=val('ia_provider')||iaConfig.provider;
+ renderIAProviders(prefer);paintVault();
+}
+function lockVault(){
+ iaKeys.clear();iaFreePlans.clear();vaultKey=null;vaultSalt=null;
+ for(const controller of authRequests)controller.abort();
+ set('vault_pass','');set('vault_confirm','');set('vault_new_pin','');set('vault_new_confirm','');vaultRefresh();
+}
+el('vault_lock').onclick=()=>{if(vaultBusy)return;lockVault();say('vault_msg','Coffre verrouillé. Les clés restent enregistrées.','ok');};
+window.addEventListener('storage',e=>{
+ if(e.key!==VAULT&&e.key!==null)return;
+ const incoming=e.key===null?null:e.newValue;if(incoming===vaultRaw)return;
+ vaultRaw=incoming;lockVault();say('vault_msg','Le coffre a changé dans un autre onglet. Déverrouillez-le à nouveau.');
+});
+el('vault_open').onclick=async()=>{
+ if(vaultBusy||vaultKey||!globalThis.crypto?.subtle||vaultReadError)return;
+ const pass=el('vault_pass').value, existing=vaultRaw, epoch=vaultRaw;
+ if((!existing||vaultHasPin())&&!isVaultPin(pass)){say('vault_msg','Saisissez exactement 4 chiffres (0 à 9).','err');return;}
+ if(existing&&!pass){say('vault_msg','Saisissez votre ancien mot de passe.','err');return;}
+ if(!existing&&pass!==el('vault_confirm').value){say('vault_msg','Les deux codes doivent être identiques.','err');return;}
+ vaultBusy=true;iaControls();set('vault_pass','');set('vault_confirm','');
+ try{
+  const env=existing?JSON.parse(existing):null;
+  if(env&&env.v!==1)throw new Error('Format du coffre non reconnu.');
+  const salt=env?decode64(env.salt):crypto.getRandomValues(new Uint8Array(16));
+  const key=await deriveVault(pass,salt);let entries;
+  if(env){
+   try{entries=new Map(JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:decode64(env.iv)},key,decode64(env.data)))));}
+   catch{throw new Error('Mot de passe incorrect ou coffre illisible. Les clés enregistrées n’ont pas été modifiées.');}
+   if(vaultRaw!==epoch||localStorage.getItem(VAULT)!==epoch)throw new Error('Le coffre a changé. Actualisez cette page.');
+  }else await persistVault(key,salt,iaKeys,true);
+  if(entries){iaKeys.clear();for(const [id,k] of entries)if(typeof id==='string'&&typeof k==='string')iaKeys.set(id,k);}
+  vaultKey=key;vaultSalt=salt;say('vault_msg',env?'Coffre déverrouillé.':'Coffre créé. Les clés ajoutées ou modifiées seront enregistrées sous forme chiffrée.','ok');
+ }catch(e){say('vault_msg',errorText(e),'err');}
+ finally{vaultBusy=false;vaultRefresh();}
+};
+el('vault_migrate').onclick=async()=>{
+ if(!vaultKey||vaultBusy||vaultHasPin())return;
+ const pin=el('vault_new_pin').value, same=pin===el('vault_new_confirm').value;
+ if(!isVaultPin(pin)||!same){say('vault_msg','Saisissez et confirmez le même code de 4 chiffres.','err');return;}
+ const epoch=vaultRaw, originalKey=vaultKey;
+ vaultBusy=true;iaControls();paintVault();
+ set('vault_new_pin','');set('vault_new_confirm','');
+ try{
+  const salt=crypto.getRandomValues(new Uint8Array(16)), key=await deriveVault(pin,salt);
+  if(vaultRaw!==epoch||vaultKey!==originalKey)throw new Error('Le coffre a changé. Déverrouillez-le de nouveau.');
+  await persistVault(key,salt,iaKeys,true);vaultKey=key;vaultSalt=salt;
+  say('vault_msg','Code à 4 chiffres enregistré. Les clés ont été conservées.','ok');
+ }catch(err){say('vault_msg',errorText(err),'err');}finally{vaultBusy=false;vaultRefresh();}
+};
+for(const id of ['vault_pass','vault_confirm'])el(id).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();el('vault_open').click();}});
+el('ia_account').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();el('ia_account_save').click();}};
+el('ia_account_save').onclick=()=>{
+ const id=val('ia_account').toLowerCase();
+ if(!validCF(id)){say('c_msg','L’identifiant Cloudflare doit contenir 32 caractères hexadécimaux.','err');return;}
+ if(id!==cfAccount)iaFreePlans.delete('cloudflare');
+ cfAccount=id;const saved=write(IA_CF_ACCOUNT,id);paintProvider(iaConfig.provider==='cloudflare'?iaConfig.model:'');
+ say('c_msg',saved?'Compte Cloudflare appliqué.':'Compte Cloudflare appliqué pour la session.','ok');
+};
+function providerBase(p){
+ if(p.id!=='cloudflare')return p.base;
+ if(!validCF(cfAccount))throw new Error('Configurez votre identifiant de compte Cloudflare avant la connexion.');
+ return p.base.replace('{account}',cfAccount);
+}
+function credentialOwner(p){return p?.id==='cloudflare'?(cfAccount?'cloudflare:'+cfAccount:undefined):owner(p);}
+async function changeIAKey(remove){
+ if(lockedVault()||vaultBusy)return;
+ const p=currentProvider(), key=val('ia_key'), id=credentialOwner(p);if(!p||p.retired||!id)return;
+ if(remove){if(!keyFor(p)||!window.confirm('Effacer la clé de ce fournisseur ? Cette action est définitive.'))return;}
+ else if(!key||key.length>2048||!/^[!-~]+$/.test(key)){say('c_msg','Clé non valide (espaces, caractères spéciaux ou longueur excessive).','err');return;}
+ const next=new Map(iaKeys);if(remove)next.delete(id);else next.set(id,key);
+ vaultBusy=true;iaControls();
+ try{
+  if(vaultKey)await persistVault(vaultKey,vaultSalt,next);
+  iaKeys.clear();for(const [k,v] of next)iaKeys.set(k,v);
+  iaFreePlans.delete(p.id);
+  if(val('ia_provider')===p.id)paintProvider(val('ia_model')|| (iaConfig.provider===p.id?iaConfig.model:''));
+  say('c_msg',remove?'Clé effacée.':vaultKey?'Clé enregistrée dans le coffre chiffré.':'Clé chargée pour cette session. Créez le coffre pour la conserver.','ok');
+ }catch(e){say('c_msg',errorText(e),'err');}
+ finally{vaultBusy=false;iaControls();}
+}
+renderIAProviders(iaConfig.provider);paintVault();
+let started=false;
+$('connection_display').addEventListener('toggle',()=>{if($('connection_display').open&&!started){started=true;loadIAProviders();}});
+return {snapshot(){const config={...iaConfig};const p=providerById(config.provider);if(!p||!config.model)throw Error('Enregistrez un fournisseur et un modèle dans Connexions IA.');if(!accessFor(p))throw Error(lockedVault()?'Déverrouillez le coffre dans Connexions IA.':'Ajoutez la clé du fournisseur dans Connexions IA.');return {config,label:p.name+' / '+config.model};},ask:callAI};
+})();
+return IA;
+})();
+</script>
+<script>
+const defaults=[
+ {name:'Logement et charges',pct:35,subs:['Moto','Téléphone','Abonnement']},
+ {name:'Alimentation et transport',pct:16.7,subs:['Déplacement','Jeûne','Repas','Sac de maïs']},
+ {name:'Santé et assurance',pct:5,subs:[]},
+ {name:'Loisirs et envie',pct:15,subs:['Copines','Vêtements','Sorties']},
+ {name:'Épargne de sécurité',pct:13.3,subs:[]},
+ {name:'Investissement long terme',pct:10,subs:[]},
+ {name:'Provision annuelle',pct:5,subs:[]}
+];
+const $=id=>document.getElementById(id), money=n=>new Intl.NumberFormat('fr-FR',{maximumFractionDigits:2}).format(n||0)+' CDF';
+let state=JSON.parse(localStorage.getItem('budget_intelligent_v1')||'null')||{cats:defaults,months:{},transactions:[]};
+let pending=null;
+function persist(){localStorage.setItem('budget_intelligent_v1',JSON.stringify(state));render()}
+function month(){return $('month').value}
+function data(){return state.months[month()]||(state.months[month()]={income:0,alloc:{},spent:{},sources:[]})}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function totalSpent(){return state.transactions.filter(t=>t.month===month()).reduce((s,t)=>s+t.amount,0)}
+function render(){
+ const d=data(), alloc=state.cats.reduce((s,c)=>s+(d.alloc[c.name]||0),0),spent=totalSpent();
+ $('summary').innerHTML=[['Revenus reçus',money(d.income)],['Budget réparti',money(alloc)],['Dépenses du mois',money(spent)]].map(x=>`<div class="card kpi"><span class="sub">${x[0]}</span><strong>${x[1]}</strong></div>`).join('');
+ $('allocations').innerHTML=state.cats.map(c=>{let a=d.alloc[c.name]||0,s=d.spent[c.name]||0;return `<tr><td>${esc(c.name)}</td><td>${c.pct}%</td><td>${money(a)}</td><td>${money(s)}</td><td class="${a-s<0?'bad':'good'}">${money(a-s)}</td></tr>`}).join('');
+ $('totalAllocated').textContent=money(alloc);$('totalSpent').textContent=money(spent);$('totalBalance').textContent=money(alloc-spent);
+ $('transactions').innerHTML=state.transactions.filter(t=>t.month===month()).slice().reverse().map(t=>`<tr><td>${esc(t.date)}</td><td>${esc(t.label)}<div class="sub small">${esc(t.sub)}</div></td><td>${esc(t.cat)}</td><td>${money(t.amount)}</td><td><button class="btn danger small" onclick="removeTx('${t.id}')">Supprimer</button></td></tr>`).join('')||'<tr><td colspan="5" class="muted">Aucune dépense enregistrée.</td></tr>';
+ $('monthTitle').textContent=month();$('budgetDetails').innerHTML=state.cats.map(c=>{let a=d.alloc[c.name]||0,s=d.spent[c.name]||0,p=a?Math.min(100,s/a*100):0;return `<div style="margin:15px 0"><b>${esc(c.name)} · ${c.pct}%</b><div class="sub">${money(s)} dépensés sur ${money(a)} · solde ${money(a-s)}</div><div class="bar"><i style="width:${p}%"></i></div></div>`}).join('');
+ $('subcats').innerHTML=state.cats.map(c=>`<div style="padding:10px 0;border-bottom:1px solid var(--line)"><b>${esc(c.name)}</b><div class="sub">${c.subs.map(esc).join(' · ')||'Aucune sous-catégorie'}</div></div>`).join('');
+ $('percentEditor').innerHTML=state.cats.map((c,i)=>`<div class="formrow"><label>${esc(c.name)}<input type="number" min="0" max="100" step=".1" value="${c.pct}" data-pct="${i}"></label></div>`).join('');
+ const sum=state.cats.reduce((s,c)=>s+c.pct,0);$('percentStatus').textContent='Total actuel : '+sum.toFixed(1)+' %'+(Math.abs(sum-100)<.001?' — conforme.':' — le total doit rester égal à 100 %.');
+}
+function addIncome(amount,source){const d=data();d.income+=amount;for(const c of state.cats)d.alloc[c.name]=(d.alloc[c.name]||0)+amount*c.pct/100;d.sources.push({amount,source,date:new Date().toISOString()});persist()}
+$('incomeForm').onsubmit=e=>{e.preventDefault();let a=Number($('incomeAmount').value);if(a<=0)return;addIncome(a,$('incomeSource').value.trim());$('incomeForm').reset()};
+function removeTx(id){let t=state.transactions.find(x=>x.id===id);if(!t)return;let d=state.months[t.month];d.spent[t.cat]=Math.max(0,(d.spent[t.cat]||0)-t.amount);state.transactions=state.transactions.filter(x=>x.id!==id);persist()}
+function classifyLocal(text){
+ const x=text.toLowerCase();let c=state.cats.find(z=>z.name==='Alimentation et transport'),sub='';
+ const rules=[
+ [/moto|taxi|bus|transport|déplacement|course de route/,'Alimentation et transport','Déplacement'],
+ [/jeûne|jeuner|déjeuner|petit.?déjeuner|dîner|repas|restaurant/,'Alimentation et transport','Repas'],
+ [/maïs|mais|farine/,'Alimentation et transport','Sac de maïs'],
+ [/jus|eau|boisson|pain|riz|aliment|viande|poisson|fruit/,'Alimentation et transport','Alimentation'],
+ [/téléphone|airtime|crédit|forfait|internet|abonnement/,'Logement et charges','Téléphone / abonnement'],
+ [/loyer|maison|logement|électricité|eau maison/,'Logement et charges','Charges du logement'],
+ [/médicament|pharmacie|consultation|hôpital|soin/,'Santé et assurance','Soins et médicaments'],
+ [/copine|cadeau amoureux/,'Loisirs et envie','Copines'],
+ [/vêtement|habit|chaussure/,'Loisirs et envie','Vêtements'],
+ [/sortie|cinéma|fête|loisir/,'Loisirs et envie','Sorties'],
+ [/épargne|économi/,'Épargne de sécurité','Épargne']
+ ];
+ for(const [re,cat,s] of rules)if(re.test(x)){c=state.cats.find(z=>z.name===cat);sub=s;break}
+ return {cat:c.name,sub:sub||'À classer',confidence:sub?0.72:0.35,reason:'Proposition fondée sur les mots détectés. Vérifiez avant validation.'}
+}
+async function aiClassify(text,amount){
+ const prompt=`Tu es un assistant de gestion budgétaire. Catégories et sous-catégories existantes: ${JSON.stringify(state.cats)}. Dépense: "${text}". Montant: ${amount}. Réponds UNIQUEMENT en JSON: {"category":"nom exact d'une catégorie existante","subcategory":"sous-catégorie concise","reason":"raison courte"}. Choisis la catégorie la plus adaptée. Si aucune sous-catégorie n'existe, propose-en une nouvelle. N'invente jamais une nouvelle catégorie si une catégorie existante convient.`;
+ const {config}=IA.snapshot();
+ let out=await IA.ask(config,prompt);
+ out=out.replace(/```json|```/g,'').trim();let obj=JSON.parse(out);if(!state.cats.some(c=>c.name===obj.category))throw Error('L’IA a retourné une catégorie inconnue.');return {cat:obj.category,sub:obj.subcategory||'À classer',reason:obj.reason||'Analyse IA'}
+}
+function fonds(cat){const d=data();return Math.round(((d.alloc[cat]||0)-(d.spent[cat]||0))*100)/100}
+async function conseil(question,secours){
+ try{const {config}=IA.snapshot(),d=data();
+  const soldes=state.cats.map(c=>({categorie:c.name,alloue:d.alloc[c.name]||0,depense:d.spent[c.name]||0,solde:fonds(c.name)}));
+  return await IA.ask(config,`Tu es un conseiller en gestion de budget et en éducation financière pour un utilisateur en RDC (montants en CDF). Réponds en français, simplement et brièvement, avec des conseils concrets. Une dépense qui dépasse le solde de sa catégorie est interdite : ne propose jamais de la faire quand même, ni de s'endetter. Soldes du mois : ${JSON.stringify(soldes)}. Demande : ${question}`)}
+ catch(e){return secours+'\n(Conseil intégré, IA indisponible : '+e.message+')'}
+}
+function refus(p){
+ const d=data();
+ return `Dépense impossible : ${money(p.amount)} demandés.\nFonds disponible pour « ${p.cat} » : ${money(Math.max(0,fonds(p.cat)))}.\nAlloué : ${money(d.alloc[p.cat])}, déjà dépensé : ${money(d.spent[p.cat])} (${month()}).\nIl manque ${money(p.amount-Math.max(0,fonds(p.cat)))}.`;
+}
+function alternatives(p){
+ const r=Math.max(0,fonds(p.cat));
+ return (r>0?`Limitez l'achat à ${money(r)} ou choisissez une option moins chère.`:`Reportez l'achat jusqu'au prochain revenu.`)+` S'il n'est pas urgent, mettez-le sur une liste et réexaminez-le dans quelques jours. Évitez de vous endetter ou de puiser dans l'épargne de sécurité pour un besoin non urgent.`;
+}
+function proposalUI(target,p){pending=p;
+ if(p.amount>fonds(p.cat)){
+  $(target).innerHTML=`<b class="bad" style="white-space:pre-wrap">${esc(refus(p))}</b><p id="advice-${target}" style="white-space:pre-wrap">Recherche d'alternatives…</p><div class="actions"><button class="btn light" onclick="editPending()">Modifier</button><button class="btn danger" onclick="cancelPending()">Fermer</button></div>`;$(target).classList.remove('hide');$(target).classList.add('pending');
+  conseil(`Je veux dépenser ${p.amount} CDF pour « ${p.label} » (${p.cat}) mais le fonds est insuffisant. Propose des alternatives efficaces.`,alternatives(p)).then(t=>{const n=$('advice-'+target);if(n&&pending===p)n.textContent=t});return;
+ }
+ setTimeout(()=>{if(target==='chatProposal')$(target).scrollIntoView({block:'end'})});
+ $(target).innerHTML=`<b>Proposition de classement</b><p>Catégorie : <b>${esc(p.cat)}</b><br>Sous-catégorie : <b>${esc(p.sub)}</b><br><span class="sub">${esc(p.reason||'')}</span></p><div class="actions"><button class="btn" onclick="approvePending()">OK — Valider</button><button class="btn light" onclick="editPending()">Modifier</button><button class="btn danger" onclick="cancelPending()">Annuler</button></div>`;$(target).classList.remove('hide')}
+function approvePending(){if(!pending)return;if(pending.amount>fonds(pending.cat)){proposalUI(pending.target,pending);return}let c=state.cats.find(x=>x.name===pending.cat);if(!c)return;if(!c.subs.includes(pending.sub))c.subs.push(pending.sub);let t=pending;state.transactions.push({id:Date.now().toString(36),month:month(),date:t.date||$('expenseDate').value||new Date().toISOString().slice(0,10),label:t.label,cat:t.cat,sub:t.sub,amount:t.amount});let d=data();d.spent[t.cat]=(d.spent[t.cat]||0)+t.amount;pending=null;$('proposal').classList.add('hide');$('chatProposal').innerHTML='';persist();addChat('bot','Dépense validée et enregistrée dans '+t.cat+' → '+t.sub+'.')}
+function editPending(){if(!pending)return;let c=state.cats.find(x=>x.name===pending.cat);let cat=prompt('Catégorie parmi : '+state.cats.map(x=>x.name).join(' | '),pending.cat);if(!cat||!state.cats.some(x=>x.name===cat))return;let sub=prompt('Sous-catégorie',pending.sub);if(!sub)return;pending.cat=cat;pending.sub=sub;proposalUI(pending.target,pending)}
+function cancelPending(){pending=null;$('proposal').classList.add('hide');$('chatProposal').innerHTML=''}
+$('expenseForm').onsubmit=async e=>{e.preventDefault();let label=$('expenseText').value.trim(),amount=Number($('expenseAmount').value),date=$('expenseDate').value;if(!label||amount<=0)return;let p;try{p=await aiClassify(label,amount)}catch(err){p=classifyLocal(label);p.reason='Mode local (IA indisponible) : '+err.message}proposalUI('proposal',{...p,label,amount,date,target:'proposal'})};
+$('manualExpense').onclick=()=>{let label=$('expenseText').value.trim(),amount=Number($('expenseAmount').value);if(!label||amount<=0){alert('Saisissez le libellé et le montant.');return}let cat=prompt('Catégorie : '+state.cats.map(x=>x.name).join(' | '),state.cats[1].name);if(!state.cats.some(x=>x.name===cat))return;let sub=prompt('Sous-catégorie','Divers');if(!sub)return;proposalUI('proposal',{cat,sub,label,amount,date:$('expenseDate').value,target:'proposal',reason:'Saisie manuelle à confirmer'})};
+function addChat(role,text){let d=document.createElement('div');d.className='bubble '+role;d.textContent=text;$('chatLog').append(d);$('chatLog').scrollTop=$('chatLog').scrollHeight}
+$('chatForm').onsubmit=async e=>{e.preventDefault();let text=$('chatInput').value.trim();if(!text)return;$('chatInput').value='';addChat('user',text);let amountMatch=text.match(/(?:cdf|fc|francs?)?\s*([0-9][0-9 .,'’]*)\s*(?:cdf|fc|francs?)/i)||text.match(/([0-9][0-9 .,'’]*)/);let amount=amountMatch?Number(amountMatch[1].replace(/[ .,'’]/g,'')):0;if(/(solde|reste|disponible|fonds?\b|combien)/i.test(text)&&!/j.ai (achet|pay|d[ée]pens)/i.test(text)){const c=state.cats.find(z=>z.name===classifyLocal(text).cat),precis=classifyLocal(text).confidence>.5;addChat('bot','Fonds disponibles pour '+month()+' :\n'+(precis?[c]:state.cats).map(z=>z.name+' : '+money(Math.max(0,fonds(z.name)))).join('\n'));return}
+if(!amount||/^(comment|pourquoi|conseil|donne|explique|qu)/i.test(text)){addChat('bot',await conseil(text,conseilsBase));return}let p;try{p=await aiClassify(text,amount)}catch(err){p=classifyLocal(text);p.reason='Mode local : '+err.message}proposalUI('chatProposal',{...p,label:text,amount,date:month()+'-01',target:'chatProposal'});addChat('bot',amount>fonds(p.cat)?refus({...p,amount}):'Voici mon classement proposé. Vérifiez-le puis validez avec OK.')};
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',String(x===b)));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===b.dataset.tab));});
+$('month').value=new Date().toISOString().slice(0,7);$('month').onchange=render;$('expenseDate').value=new Date().toISOString().slice(0,10);
+if(state.settings){delete state.settings;localStorage.setItem('budget_intelligent_v1',JSON.stringify(state));}
+document.addEventListener('change',e=>{if(e.target.dataset.pct!==undefined){let i=Number(e.target.dataset.pct),v=Number(e.target.value);if(v<0||v>100)return;state.cats[i].pct=v;let sum=state.cats.reduce((s,c)=>s+c.pct,0);$('percentStatus').textContent='Total actuel : '+sum.toFixed(1)+' %'+(Math.abs(sum-100)<.001?' — conforme.':' — corrigez les pourcentages pour revenir à 100 %.');localStorage.setItem('budget_intelligent_v1',JSON.stringify(state));}});
+const conseilsBase=`Notez chaque dépense le jour même.
+Mettez l'épargne de côté dès la réception du revenu.
+Distinguez le besoin de l'envie avant d'acheter.
+Comparez les prix et préparez une liste avant le marché.
+Constituez une réserve pour les urgences avant d'investir.`;
+$('eduBtn').onclick=async()=>{$('eduBtn').disabled=true;addChat('user','Donne-moi des conseils d’éducation financière.');addChat('bot',await conseil('Donne-moi des conseils d’éducation financière adaptés à mon budget.',conseilsBase));$('eduBtn').disabled=false};
+$('exportBtn').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({cats:state.cats,months:state.months,transactions:state.transactions},null,2)],{type:'application/json'}));a.download='budget_'+new Date().toISOString().slice(0,10)+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);$('ioStatus').textContent='Export lancé.'};
+$('importBtn').onclick=()=>$('importFile').click();
+function valide(o){
+ const txt=v=>typeof v==='string',num=v=>Number.isFinite(v)&&v>=0,obj=v=>v&&typeof v==='object'&&!Array.isArray(v),noms=state.cats.map(c=>c.name);
+ return obj(o)&&Array.isArray(o.cats)&&o.cats.length===noms.length&&o.cats.every(c=>c&&noms.includes(c.name)&&num(c.pct)&&Array.isArray(c.subs)&&c.subs.every(txt))&&new Set(o.cats.map(c=>c.name)).size===noms.length
+ &&obj(o.months)&&Object.values(o.months).every(m=>obj(m)&&num(m.income)&&obj(m.alloc)&&obj(m.spent)&&Object.values(m.alloc).every(num)&&Object.values(m.spent).every(num)&&Array.isArray(m.sources))
+ &&Array.isArray(o.transactions)&&o.transactions.every(t=>t&&/^[a-z0-9]+$/.test(t.id)&&[t.month,t.date,t.label,t.sub].every(txt)&&noms.includes(t.cat)&&num(t.amount));
+}
+$('importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const o=JSON.parse(await f.text());if(!valide(o))throw Error('format non reconnu');if(!confirm('Remplacer les données actuelles par celles du fichier ?'))return;state={cats:o.cats,months:o.months,transactions:o.transactions,seeded:true};cancelPending();persist();$('ioStatus').textContent='Données importées.'}catch(err){$('ioStatus').textContent='Import impossible : '+err.message}finally{e.target.value=''}};
+$('resetBtn').onclick=()=>{if(!confirm('Remettre tous les montants à zéro et effacer les opérations ? Exportez d’abord vos données si vous voulez les garder.'))return;state={cats:state.cats,months:{},transactions:[],seeded:true};cancelPending();persist();$('ioStatus').textContent='Tous les montants sont à zéro.'};
+if(!state.seeded){const d=data();for(const [nom,montant] of [['Investissement long terme',230000],['Épargne de sécurité',20000],['Loisirs et envie',20000],['Alimentation et transport',10000],['Provision annuelle',5000]])d.alloc[nom]=(d.alloc[nom]||0)+montant;state.seeded=true;localStorage.setItem('budget_intelligent_v1',JSON.stringify(state))}
+render();
+</script>
+<script>
+/* ============ PWA + Sauvegarde automatique GitHub (bdd.json à la racine) ============ */
+(function(){
+"use strict";
+var SYNC_KEY='budget_github_sync_v1';
+var LOCAL_KEY='budget_intelligent_v1';
+var applyingRemote=false;
+function cfg(){ try{return JSON.parse(localStorage.getItem(SYNC_KEY)||'{}')}catch(e){return{}} }
+function saveCfg(c){ try{localStorage.setItem(SYNC_KEY,JSON.stringify(c))}catch(e){} }
+function b64encode(str){ return btoa(unescape(encodeURIComponent(str))); }
+function b64decode(b64){ return decodeURIComponent(escape(atob(b64.replace(/\s/g,'')))); }
+function apiUrl(c){ return 'https://api.github.com/repos/'+encodeURIComponent(c.owner||'Emma1208')+'/'+encodeURIComponent(c.repo||'budget-intelligent-ia')+'/contents/'+encodeURIComponent(c.path||'bdd.json'); }
+function headers(c){ return {'Authorization':'token '+c.token,'Accept':'application/vnd.github.v3+json','Content-Type':'application/json'}; }
+function setStatus(txt, ok){
+  var el=document.getElementById('bddStatus'); if(!el) return;
+  el.textContent=txt; el.style.color= ok===true ? '#147d55' : (ok===false ? '#b42318' : '#64748b');
+  var pill=document.getElementById('bddPill'); if(pill){ pill.textContent = ok===true?'☁️ Sauvegardé':(ok===false?'⚠️ À resynchroniser':'⏳ Sauvegarde…'); }
+}
+function payloadNow(){
+  var data={cats:state.cats,months:state.months,transactions:state.transactions,seeded:!!state.seeded};
+  return {app:'Budget intelligent IA',version:1,updatedAt:new Date().toISOString(),data:data};
+}
+var timer=null, shaCache=null;
+function scheduleSync(){
+  if(applyingRemote) return;
+  var c=cfg(); if(!c.token) return;
+  setStatus('Modification détectée — sauvegarde automatique dans bdd.json…');
+  clearTimeout(timer); timer=setTimeout(function(){ upload(true); },2500);
+}
+async function upload(manual){
+  var c=cfg();
+  if(!c.token){ if(manual) setStatus('Configurez votre token GitHub ci-dessous pour activer la sauvegarde automatique.',false); return false; }
+  c.owner=c.owner||'Emma1208'; c.repo=c.repo||'budget-intelligent-ia'; c.path=c.path||'bdd.json';
+  try{
+    setStatus('Sauvegarde automatique vers GitHub ('+c.path+')…');
+    var sha=shaCache;
+    if(!sha){
+      var gr=await fetch(apiUrl(c),{headers:headers(c)});
+      if(gr.status===200){ var gj=await gr.json(); sha=gj.sha; shaCache=sha; }
+      else if(gr.status!==404){ throw new Error('GitHub HTTP '+gr.status); }
+    }
+    var body={message:'Sauvegarde automatique Budget intelligent IA — '+new Date().toLocaleString('fr-FR'),content:b64encode(JSON.stringify(payloadNow(),null,2))};
+    if(sha) body.sha=sha;
+    var pr=await fetch(apiUrl(c),{method:'PUT',headers:headers(c),body:JSON.stringify(body)});
+    if(!pr.ok){ var txt=await pr.text(); throw new Error('GitHub HTTP '+pr.status+' '+txt.slice(0,160)); }
+    var pj=await pr.json(); if(pj.content&&pj.content.sha) shaCache=pj.content.sha;
+    var nc=cfg(); nc.lastSync=new Date().toISOString(); saveCfg(nc);
+    setStatus('✓ Sauvegardé automatiquement dans '+c.path+' à la racine du dépôt — '+new Date().toLocaleTimeString('fr-FR'),true);
+    return true;
+  }catch(e){
+    setStatus('Sauvegarde GitHub impossible : '+e.message+' — vos données restent sur cet appareil (localStorage). Vérifiez le token (Contents : lecture/écriture sur ce dépôt).',false);
+    return false;
+  }
+}
+async function download(manual){
+  var c=cfg();
+  if(!c.token){ if(manual) setStatus('Configurez votre token GitHub ci-dessous.',false); return false; }
+  c.owner=c.owner||'Emma1208'; c.repo=c.repo||'budget-intelligent-ia'; c.path=c.path||'bdd.json';
+  try{
+    var r=await fetch(apiUrl(c),{headers:headers(c)});
+    if(r.status===404){ setStatus('Aucun '+c.path+' distant encore — première sauvegarde en cours…'); return upload(manual); }
+    if(!r.ok) throw new Error('GitHub HTTP '+r.status);
+    var j=await r.json(); shaCache=j.sha||null;
+    var remote=JSON.parse(b64decode(j.content||''));
+    var data=remote.data||remote;
+    if(!data||!Array.isArray(data.cats)||!data.months||!Array.isArray(data.transactions)) throw new Error('format bdd.json non reconnu');
+    var localRaw=localStorage.getItem(LOCAL_KEY);
+    var isDifferent = localRaw!==JSON.stringify({cats:data.cats,months:data.months,transactions:data.transactions,seeded:!!data.seeded});
+    if(isDifferent){
+      applyingRemote=true;
+      state={cats:data.cats,months:data.months,transactions:data.transactions,seeded:!!data.seeded};
+      try{localStorage.setItem(LOCAL_KEY,JSON.stringify(state));}catch(e){}
+      if(typeof render==='function') render();
+      applyingRemote=false;
+      setStatus('✓ Données restaurées depuis '+c.path+' (GitHub) — '+new Date().toLocaleTimeString('fr-FR'),true);
+    } else {
+      setStatus('✓ Déjà synchronisé avec '+c.path+' — '+new Date().toLocaleTimeString('fr-FR'),true);
+    }
+    return true;
+  }catch(e){
+    applyingRemote=false;
+    setStatus('Lecture GitHub impossible : '+e.message,false);
+    return false;
+  }
+}
+/* Branchement sur la sauvegarde locale existante de l'app (persist) */
+try{
+  var origPersist=persist;
+  persist=function(){ origPersist(); scheduleSync(); };
+}catch(e){ console.warn('persist hook',e); }
+
+function buildCard(){
+  var home=document.getElementById('home'); if(!home||document.getElementById('bddCard')) return;
+  var c=cfg();
+  var card=document.createElement('article'); card.className='card'; card.id='bddCard';
+  card.innerHTML='<h2>☁️ Base de données GitHub — sauvegarde automatique</h2>'
+   +'<p class="sub">Vos données sont sauvegardées automatiquement dans <strong><code id="bddPathLabel">bdd.json</code> à la racine</strong> du dépôt public <strong>Emma1208/budget-intelligent-ia</strong>, à chaque modification (délai de 2,5 s). Le token reste uniquement sur cet appareil : il n\u2019est jamais écrit dans le dépôt ni dans <code>bdd.json</code>.</p>'
+   +'<p><span class="pill" id="bddPill">⏳ En attente</span> <span id="bddStatus" class="sub" role="status">Configurez le token pour activer la synchronisation.</span></p>'
+   +'<div class="formrow"><label>Propriétaire GitHub<input id="bddOwner" value="'+(c.owner||'Emma1208')+'"></label>'
+   +'<label>Dépôt<input id="bddRepo" value="'+(c.repo||'budget-intelligent-ia')+'"></label></div>'
+   +'<div class="formrow"><label>Chemin (racine)<input id="bddPath" value="'+(c.path||'bdd.json')+'"></label>'
+   +'<label>Personal Access Token (Contents lecture/écriture)<input type="password" id="bddToken" autocomplete="off" placeholder="ghp_… ou github_pat_…" value=""></label></div>'
+   +'<div class="actions"><button class="btn" type="button" id="bddSaveCfg">Activer la sauvegarde automatique</button>'
+   +'<button class="btn light" type="button" id="bddSyncNow">Synchroniser maintenant</button>'
+   +'<button class="btn light" type="button" id="bddPull">Restaurer depuis GitHub</button>'
+   +'<button class="btn danger" type="button" id="bddForget">Déconnecter GitHub</button></div>'
+   +'<p class="sub small">Créez un token « Fine-grained » limité à ce seul dépôt, avec l\u2019autorisation <em>Contents : Read and write</em>. Sans token, l\u2019app fonctionne normalement avec la sauvegarde locale de l\u2019appareil.</p>';
+  home.insertBefore(card, home.firstChild);
+  function readForm(){
+    return {owner:document.getElementById('bddOwner').value.trim()||'Emma1208',
+            repo:document.getElementById('bddRepo').value.trim()||'budget-intelligent-ia',
+            path:document.getElementById('bddPath').value.trim()||'bdd.json',
+            token:document.getElementById('bddToken').value.trim()||cfg().token||''};
+  }
+  document.getElementById('bddSaveCfg').onclick=async function(){
+    var nc=readForm(); if(!nc.token){ setStatus('Collez votre Personal Access Token GitHub pour activer la sauvegarde.',false); return; }
+    saveCfg(nc); shaCache=null; document.getElementById('bddPathLabel').textContent=nc.path;
+    setStatus('Configuration enregistrée sur cet appareil. Synchronisation…');
+    var ok=await download(false); if(ok) await upload(false);
+  };
+  document.getElementById('bddSyncNow').onclick=async function(){ var nc=readForm(); if(nc.token) saveCfg(nc); shaCache=null; await upload(true); };
+  document.getElementById('bddPull').onclick=async function(){ var nc=readForm(); if(nc.token) saveCfg(nc); shaCache=null; await download(true); };
+  document.getElementById('bddForget').onclick=function(){ localStorage.removeItem(SYNC_KEY); shaCache=null; document.getElementById('bddToken').value=''; setStatus('GitHub déconnecté sur cet appareil. La sauvegarde locale reste active.',true); };
+  if(c.token) setStatus('GitHub configuré — sauvegarde automatique active vers '+ (c.path||'bdd.json') +'.');
+}
+/* Bouton d'installation PWA */
+var deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',function(e){ e.preventDefault(); deferredPrompt=e; var b=document.getElementById('installBtn'); if(b) b.classList.remove('hide'); });
+window.addEventListener('appinstalled',function(){ var b=document.getElementById('installBtn'); if(b) b.classList.add('hide'); setStatus('Application installée sur l\u2019appareil ✓',true); });
+
+document.addEventListener('DOMContentLoaded',function(){
+  buildCard();
+  var top=document.querySelector('.top');
+  if(top && !document.getElementById('installBtn')){
+    var b=document.createElement('button'); b.id='installBtn'; b.className='btn hide'; b.type='button'; b.textContent='📲 Installer l\u2019app';
+    b.onclick=async function(){ if(deferredPrompt){ deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt=null; } };
+    top.appendChild(b);
+  }
+  if('serviceWorker' in navigator){ navigator.serviceWorker.register('./sw.js').catch(function(e){console.warn(e)}); }
+  var c=cfg(); if(c.token){ download(false); }
+});
+})();
+</script>
+</body></html>

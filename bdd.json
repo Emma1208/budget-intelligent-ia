@@ -1,0 +1,73 @@
+{
+  "app": "Budget intelligent IA",
+  "version": 1,
+  "updatedAt": "2027-01-01T12:00:00.000Z",
+  "data": {
+    "cats": [
+      {
+        "name": "Logement et charges",
+        "pct": 35,
+        "subs": [
+          "Moto",
+          "Téléphone",
+          "Abonnement"
+        ]
+      },
+      {
+        "name": "Alimentation et transport",
+        "pct": 16.7,
+        "subs": [
+          "Déplacement",
+          "Jeûne",
+          "Repas",
+          "Sac de maïs"
+        ]
+      },
+      {
+        "name": "Santé et assurance",
+        "pct": 5,
+        "subs": []
+      },
+      {
+        "name": "Loisirs et envie",
+        "pct": 15,
+        "subs": [
+          "Copines",
+          "Vêtements",
+          "Sorties"
+        ]
+      },
+      {
+        "name": "Épargne de sécurité",
+        "pct": 13.3,
+        "subs": []
+      },
+      {
+        "name": "Investissement long terme",
+        "pct": 10,
+        "subs": []
+      },
+      {
+        "name": "Provision annuelle",
+        "pct": 5,
+        "subs": []
+      }
+    ],
+    "months": {
+      "2027-01": {
+        "income": 0,
+        "alloc": {
+          "Investissement long terme": 230000,
+          "Épargne de sécurité": 20000,
+          "Loisirs et envie": 20000,
+          "Alimentation et transport": 10000,
+          "Provision annuelle": 5000
+        },
+        "spent": {},
+        "sources": []
+      }
+    },
+    "transactions": [],
+    "seeded": true
+  }
+}
